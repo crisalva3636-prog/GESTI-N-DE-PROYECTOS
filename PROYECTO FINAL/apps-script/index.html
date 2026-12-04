@@ -58,6 +58,13 @@
   .main{padding:20px 32px 48px;min-width:0;max-width:1240px}
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;font-size:.9rem;color:var(--muted)}
   .crumbs b{color:var(--ink);font-weight:600}
+  .crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-right:auto}
+  .crumbs .home{background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .crumbs .home:hover{color:var(--ink)}
+  .volver{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;border:none;border-radius:999px;padding:6px 14px 6px 10px;font:600 .88rem var(--text);cursor:pointer;margin-right:8px;transition:transform .2s cubic-bezier(.2,1.4,.4,1)}
+  .volver:hover{transform:translateX(-3px)}
+  .volver svg{width:18px;height:18px}
+  .volver[hidden]{display:none}
   .topbar .right{display:flex;align-items:center;gap:12px}
   .topbar .avatar{display:none}
   .mlogo{display:none}
@@ -339,6 +346,8 @@
     .navbadge{position:absolute;top:2px;right:6px;margin:0}
     .main{padding:14px 16px 100px}
     .crumbs{display:none}
+    .volver:not([hidden]) ~ .crumbs{display:none}
+    .topbar:has(.volver:not([hidden])) .mlogo{display:none}
     .mlogo{display:flex;align-items:center;gap:8px;font:700 1rem var(--display);color:var(--ink)}
     .mlogo .mark{width:30px;height:30px;border-radius:9px;overflow:hidden;background:var(--paper)}
     #fecha{display:none}
@@ -396,7 +405,8 @@
   <div class="main">
     <div class="topbar">
       <div class="mlogo"><span class="mark"><svg class="tz" data-n="12" data-seed="7" viewBox="0 0 40 40" aria-hidden="true"></svg></span>CircuLab</div>
-      <div class="crumbs">CircuLab UAB &nbsp;/&nbsp; <span id="crumbSec">Biblioteca de las cosas</span> &nbsp;/&nbsp; <b id="crumb">Resumen</b></div>
+      <button type="button" class="volver" id="volver" hidden aria-label="Volver a la página anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Volver</button>
+      <div class="crumbs"><button type="button" class="home" onclick="irA('resumen')">CircuLab UAB</button> / <span id="crumbSec">Biblioteca de las cosas</span> / <b id="crumb">Resumen</b></div>
       <div class="right">
         <button class="btn sec small" id="mLogin" style="display:none">🔑</button>
         <span id="fecha"></span>
@@ -1203,7 +1213,31 @@ function contar(){
 
 /* ---------- navegación y acceso ---------- */
 const TITULOS = {taller:'Pedir cita',bolsa:'Material no retornable',resumen:'Resumen',catalogo:'Objetos retornables',prestamos:'Préstamos',reservas:'Reservas',usuarios:'Usuarios',nuevo:'Añadir objeto',historial:'Historial',datos:'Informes'};
-function irA(tab){
+/* ---------- historial: la flecha «Volver» y el botón atrás del navegador se mueven dentro de la web ---------- */
+let tabActual = 'resumen', pasos = 0;
+const histGAS = () => (window.google && google.script && google.script.history) || null;
+function guardarPaso(tab, modo){
+  if(modo === 'none') return;
+  const h = histGAS();
+  if(h){ (modo === 'replace' ? h.replace : h.push)({tab, n:pasos}, {}, tab); return; }
+  try{ history[modo === 'replace' ? 'replaceState' : 'pushState']({tab, n:pasos}, '', '#' + tab); }catch(e){}
+}
+function alCambiarHistorial(state, hash){
+  const tab = (state && state.tab) || (hash || '').replace('#','') || 'resumen';
+  pasos = (state && state.n) || 0;
+  if($('#tab-' + tab)) irA(tab, 'none');
+}
+if(histGAS()) histGAS().setChangeHandler(e => alCambiarHistorial(e.state, e.location && e.location.hash));
+else window.addEventListener('popstate', e => alCambiarHistorial(e.state, location.hash));
+// vuelve a la sección anterior; si se ha entrado directamente a una sección, va al inicio
+function volver(){ if(pasos > 0) history.back(); else irA('resumen'); }
+
+function irA(tab, modo){
+  if(!$('#tab-' + tab)) tab = 'resumen';
+  if(tab !== tabActual && modo !== 'none' && modo !== 'replace') pasos++;
+  if(tab !== tabActual || modo === 'replace') guardarPaso(tab, modo || 'push');
+  tabActual = tab;
+  $('#volver').hidden = tab === 'resumen';
   document.querySelectorAll('.nav[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+tab));
   $('#crumb').textContent = TITULOS[tab] || '';
@@ -1212,6 +1246,7 @@ function irA(tab){
   document.body.classList.toggle('zona-taller', tab==='taller');
   window.scrollTo({top:0,behavior:'smooth'});
 }
+$('#volver').onclick = volver;
 function nuevoPrestamo(){ $('#fDisp').value='disp'; render(); irA('catalogo'); toast('Elige un objeto y pulsa «Prestar»'); }
 document.querySelectorAll('.nav[data-tab]').forEach(b=>b.onclick=()=>irA(b.dataset.tab));
 ['#q','#fCat','#fDisp'].forEach(s=>$(s).addEventListener('input', render));
@@ -1865,6 +1900,8 @@ terrazzo($('#terrazzo'), 230, 2026, [.66, .7]);
 document.querySelectorAll('svg.tz').forEach(s => terrazzo(s, Number(s.dataset.n), Number(s.dataset.seed)));
 
 /* ---------- arranque y refresco automático ---------- */
+// abrir directamente la sección del enlace (por ejemplo …/index.html#bolsa)
+(function(){ const t = (location.hash || '').replace('#',''); if(t && $('#tab-' + t)) irA(t, 'replace'); else guardarPaso('resumen', 'replace'); })();
 cargar();
 setInterval(()=>{ if(!document.hidden && !ocupado && !document.querySelector('dialog[open]')) cargar(true); }, 60000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) cargar(true); });
