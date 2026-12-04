@@ -1,6 +1,6 @@
 # CircuLab · gestión de la Biblioteca de las cosas, la Bolsa de material y el Taller
 
-Prototipo para la asignatura **Gestión de Proyectos** (UAB).
+Proyecto para la asignatura **Gestión de Proyectos** (UAB).
 
 **Autoras:** Gisel·la Dalmau, Paula Paz y Cristina Alonso.
 
@@ -14,20 +14,22 @@ Web para el CircuLab de UAB Open Labs con tres apartados:
 
 Doble clic en `CircuLab.code-workspace` (o *Archivo → Abrir carpeta…* y elegir esta carpeta). VS Code ofrecerá instalar las extensiones recomendadas (Live Server, Prettier y el corrector en español).
 
-## Probar sin instalar nada (para la exposición)
+## Usar la web
 
-| Qué | Archivo | Cómo |
-|---|---|---|
-| Web en modo demo | `5_prototipo/webapp/index.html` | Doble clic. Se puede buscar, reservar, prestar y devolver. |
-| Dashboard con escenarios | `5_prototipo/dashboard/dashboard.html` | Doble clic. Escenarios Pesimista / Base / Optimista y controles. |
+| Qué | Archivo |
+|---|---|
+| Web del CircuLab | `5_prototipo/webapp/index.html` |
+| Dashboard con escenarios | `5_prototipo/dashboard/dashboard.html` |
 
-- La clave del personal en la demo es **`demo`** (botón *Personal*).
-- La demo guarda los cambios en el navegador; el botón **Reiniciar demo** de la barra superior lo deja como al principio.
-- La demo trae ya casos preparados: un préstamo con retraso, una reserva, solicitudes de la bolsa y citas del taller pendientes.
+Se abren con doble clic o desde GitHub Pages. La web funciona completa: buscar y reservar objetos, prestar y devolver, solicitar material de la bolsa y pedir cita en el taller.
 
-## La versión real (Google Sheets + Apps Script)
+- **Acceso del personal:** botón *Acceso del personal*, clave **`circulab`**.
+- El inventario de la Biblioteca (24 objetos, 84 unidades) y de la Bolsa (13 materiales, 72 unidades) se carga la primera vez.
+- Los datos se guardan en el navegador de quien la usa. Para que todo el mundo comparta los mismos datos, se publica con Google Sheets (apartado siguiente).
 
-El código de verdad está en `apps-script/`:
+## Publicarla con Google Sheets (datos compartidos)
+
+El código está en `apps-script/`:
 
 - `Code.gs`: servidor (hojas, reglas, prioridades, inventario inicial).
 - `index.html`: la web.
@@ -49,21 +51,21 @@ Después, ejecutar la función `setup` una vez: crea las pestañas y carga el in
 ## Si cambiáis el código o el inventario
 
 ```
-python herramientas/construir_demo.py
+python herramientas/construir_web.py
 ```
 
-Regenera la demo a partir de `apps-script/` y actualiza el dashboard con `inventario/biblioteca_objetos.csv`.
+Regenera `5_prototipo/webapp/index.html` a partir de `apps-script/` y actualiza el dashboard con `inventario/biblioteca_objetos.csv`.
 
 ## Estructura
 
 ```
 CircuLab/
 ├── 5_prototipo/
-│   ├── webapp/index.html        web en modo demo (doble clic)
+│   ├── webapp/index.html        web del CircuLab           
 │   └── dashboard/dashboard.html escenarios e indicadores (doble clic)
-├── apps-script/                 código real para Google Apps Script
+├── apps-script/                 código para Google Apps Script 
 ├── inventario/                  listados en CSV y fotos de los objetos
-├── herramientas/                script que genera la demo
+├── herramientas/                script que genera la web
 └── docs/                        instalación y capturas
 ```
 

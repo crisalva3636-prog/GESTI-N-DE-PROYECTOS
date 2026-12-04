@@ -1,23 +1,22 @@
 /* =====================================================================
-   MODO DEMO · servidor de Apps Script simulado dentro del navegador
+   SERVIDOR LOCAL · ejecuta Code.gs dentro del navegador
    ---------------------------------------------------------------------
-   Permite abrir 5_prototipo/webapp/index.html con doble clic, sin
-   Internet ni Google. Ejecuta el mismo Code.gs que la versión real y
-   guarda los datos en este navegador (localStorage).
-   Este archivo lo inserta herramientas/construir_demo.py: no se edita
-   la web de la demo a mano.
+   Permite usar 5_prototipo/webapp/index.html directamente (doble clic o
+   GitHub Pages) sin desplegar Apps Script. Ejecuta el mismo Code.gs que
+   la versión con Google Sheets y guarda los datos en el navegador
+   (localStorage). Lo inserta herramientas/construir_web.py.
    ===================================================================== */
 (function () {
   if (typeof google !== 'undefined' && google.script) return; // dentro de Apps Script no se usa
 
-  const KEY = 'circulab-demo-v1';
+  const KEY = 'circulab-v1';
   let estado = null;
   try { estado = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* sin almacenamiento */ }
   const nuevo = !estado;
-  if (!estado) estado = { hojas: {}, props: { CLAVE: 'demo' } };
+  if (!estado) estado = { hojas: {}, props: { CLAVE: 'circulab' } };
   const guardar = () => {
     try { localStorage.setItem(KEY, JSON.stringify(estado)); }
-    catch (e) { console.warn('Modo demo: no se han podido guardar los datos en el navegador', e); }
+    catch (e) { console.warn('CircuLab: no se han podido guardar los datos en el navegador', e); }
   };
 
   /* ---------- Google Sheets simulado ---------- */
@@ -76,7 +75,7 @@
   const Logger = { log() {} };
   const ContentService = { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } };
   const HtmlService = {};
-  const carpeta = { getId: () => 'demo', createFile: () => ({ getId: () => 'demo', setSharing() {} }) };
+  const carpeta = { getId: () => 'local', createFile: () => ({ getId: () => 'local', setSharing() {} }) };
   const DriveApp = { Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 },
     getFolderById: () => carpeta, getFoldersByName: () => ({ hasNext: () => true, next: () => carpeta }), createFolder: () => carpeta };
 
@@ -84,34 +83,13 @@
 /*__CODE__*/
   /* ======================================================================== */
 
-  /* ---------- datos de ejemplo para la exposición ---------- */
+  /* ---------- primera vez: hojas, inventario y fotos ---------- */
   const FOTOS = /*__FOTOS__*/;
-  function datosDemo() {
+  function iniciar() {
     setup();
     leer('Objetos').forEach(o => { if (FOTOS[o.codigo]) { o.foto = FOTOS[o.codigo]; escribir('Objetos', o); } });
-    const proxDia = n => { let f = sumarDias(hoy(), n); while (TALLER_DIAS.indexOf(diaSemana(f)) < 0) f = sumarDias(f, 1); return f; };
-    const obj = c => leer('Objetos').find(o => o.codigo === c);
-    const mat = c => leer('Material').find(m => m.codigo === c);
-    const maq = n => leer('Maquinas').find(m => m.nombre.indexOf(n) === 0);
-    const pers = (action, data) => apiPersonal({ action, clave: estado.props.CLAVE, data });
-    pers('addLoan', { itemId: obj('DEP-004').id, persona: 'Marc Vidal', contacto: 'marc.vidal@autonoma.cat', consentimiento: true,
-      salida: sumarDias(hoy(), -15), devolucion: sumarDias(hoy(), -5), notas: 'Ejemplo de préstamo con retraso' });
-    pers('addLoan', { itemId: obj('COS-001').id, persona: 'Júlia Soler', contacto: '1599876', consentimiento: true });
-    apiReservar({ itemId: obj('PRE-004').id, nombre: 'Laia Puig', contacto: '1601234', recogida: proxDia(1), privacidad: true,
-      notas: 'Para organizar el TFG en grupo' });
-    apiSolicitarMaterial({ materialId: mat('B-0012').id, tipo: 5, nombre: 'Pau Ferrer', contacto: 'pau.ferrer@gmail.com',
-      unidades: 2, motivo: 'Para el piso de estudiantes', privacidad: true });
-    apiSolicitarMaterial({ materialId: mat('B-0012').id, tipo: 3, entidad: "Associació d'Estudiants de Geografia", nombre: 'Marta Rius',
-      contacto: 'marta@aegeo.cat', unidades: 5, motivo: 'Sillas para el local de la asociación', privacidad: true });
-    apiSolicitarMaterial({ materialId: mat('B-0004').id, tipo: 2, entidad: 'Ajuntament de Cerdanyola', nombre: 'Hugo Martín',
-      contacto: 'hugo@cerdanyola.cat', unidades: 3, motivo: 'Aula de informática del casal de jóvenes', privacidad: true });
-    apiCitaTaller({ fecha: proxDia(1), franja: '09:30-11:30', nombre: 'Laia Puig', contacto: '1601234', personas: 3,
-      proyecto: 'Prensar tapones de botella para hacer una plancha y cortarla para un taburete',
-      maquinas: [maq('Prensa').id, maq('Trituradora').id], privacidad: true });
-    apiCitaTaller({ fecha: proxDia(2), franja: '15:00-17:00', nombre: 'Grupo de Gestión de Proyectos', contacto: 'grupo.gp@autonoma.cat',
-      personas: 4, proyecto: 'Construir un estante con madera de palés en las mesas de trabajo', maquinas: [maq('Mesas').id], privacidad: true });
   }
-  if (nuevo) { datosDemo(); guardar(); }
+  if (nuevo) { iniciar(); guardar(); }
 
   /* ---------- google.script.run: la web llama a estas funciones ---------- */
   const API = { apiPublico, apiPersonal, apiReservar, apiSolicitarMaterial, apiCitaTaller, apiCancelarCita };
@@ -129,18 +107,10 @@
     return r;
   } } };
 
-  /* ---------- aviso de modo demo ---------- */
-  window.CIRCULAB_DEMO = { reiniciar() {
-    if (!confirm('¿Volver a los datos de ejemplo? Se perderá lo que hayas hecho en esta demo.')) return;
+  /* ---------- borrar todos los datos de este navegador (desde la consola) ---------- */
+  window.CIRCULAB = { reiniciar() {
+    if (!confirm('¿Borrar todos los datos guardados en este navegador y empezar de cero?')) return;
     try { localStorage.removeItem(KEY); } catch (e) {}
     location.reload();
   } };
-  document.addEventListener('DOMContentLoaded', () => {
-    const d = document.createElement('div');
-    d.className = 'demobar';
-    d.innerHTML = '<span><b>Modo demo.</b> Funciona sin Internet y guarda los datos solo en este navegador. Clave del personal: <code>demo</code></span>' +
-                  '<button type="button" onclick="CIRCULAB_DEMO.reiniciar()">Reiniciar la demo</button>';
-    const main = document.querySelector('.main');
-    if (main) main.insertBefore(d, main.firstChild);
-  });
 })();
