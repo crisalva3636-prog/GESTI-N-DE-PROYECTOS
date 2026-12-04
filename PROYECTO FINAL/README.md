@@ -1,6 +1,10 @@
 # CircuLab · gestión de la Biblioteca de las cosas, la Bolsa de material y el Taller
 
-Prototipo para la asignatura **Gestión de Proyectos** (UAB). Web para el CircuLab de UAB Open Labs con tres apartados:
+Prototipo para la asignatura **Gestión de Proyectos** (UAB).
+
+**Autoras:** Gisel·la Dalmau, Paula Paz y Cristina Alonso.
+
+Web para el CircuLab de UAB Open Labs con tres apartados:
 
 - **Biblioteca de las cosas**: objetos en préstamo de 5, 10 o 30 días, con reservas, fecha de devolución y penalización por retraso (2 días sin reservar por cada día tarde).
 - **Bolsa de material reutilizable**: material que no se devuelve, adjudicado según las prioridades oficiales de la UAB.
