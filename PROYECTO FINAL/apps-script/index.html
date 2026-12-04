@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CircuLab UAB · Biblioteca de las cosas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* =========================================================
+     CircuLab · paleta sacada de una plancha de plástico reciclado
+     cobalto = Biblioteca de las cosas (préstamo)
+     menta   = Bolsa de material (gratis)
+     ========================================================= */
+  :root{
+    --paper:#E6E9FE; --paper-bolsa:#DDF3EA; --paper-taller:#FBE7DA; --tan-ink:#B24A0C; --tan-soft:#FFE7D6; --field:#F7F8FF; --card:#FFFFFF; --ink:#17183B; --muted:#5C607E; --line:#DADEEB; --soft:#ECEFF7;
+    --cobalt:#3147FF; --cobalt-ink:#1F2FC2; --cobalt-soft:#E4E8FF;
+    --mint:#16B886; --mint-ink:#0B7A58; --mint-soft:#D8F5EA;
+    --tangerine:#FF7A2F; --pink:#FF8CC6; --yellow:#FFD43B;
+    --danger:#D7263D; --danger-soft:#FFE1E5; --warn:#8A5A00; --warn-soft:#FFF0C7;
+    --display:"Unbounded",system-ui,sans-serif; --text:"Instrument Sans",system-ui,sans-serif;
+    --r-hero:28px; --r-panel:20px; --r-card:16px; --r-field:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--text);font-size:16px;line-height:1.5;background-color:var(--paper);background-attachment:fixed;background-size:520px 520px;color:var(--ink);-webkit-font-smoothing:antialiased;transition:background-color .35s}
+  body.zona-bolsa{background-color:var(--paper-bolsa)}
+  body.zona-taller{background-color:var(--paper-taller)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--cobalt);outline-offset:2px;border-radius:6px}
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+  /* ---------- barra lateral ---------- */
+  .side{background:var(--ink);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .logo{display:flex;align-items:center;gap:10px;padding:0 6px 20px}
+  .logo .mark{width:40px;height:40px;flex:none;border-radius:12px;overflow:hidden;background:var(--paper)}
+  .logo b{font-family:var(--display);font-weight:800;font-size:1.15rem;letter-spacing:-.01em;display:block;line-height:1.1}
+  .logo small{font-size:.78rem;opacity:.7}
+  .side h6{margin:16px 10px 6px;font-size:.8rem;font-weight:600;opacity:.6}
+  .side nav{display:flex;flex-direction:column;gap:2px}
+  .nav{display:flex;align-items:center;gap:11px;width:100%;border:none;background:transparent;color:#D9DBF0;padding:9px 12px;border-radius:12px;font-weight:500;font-size:.95rem;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+  .nav svg{width:18px;height:18px;flex:none}
+  .nav:hover{background:rgba(255,255,255,.07);color:#fff}
+  .nav.active{background:var(--cobalt);color:#fff;font-weight:600}
+  .nav[data-tab="bolsa"].active{background:var(--mint);color:var(--ink)}
+  .nav[data-tab="taller"].active{background:var(--tangerine);color:var(--ink)}
+  .navbadge{margin-left:auto;background:var(--tangerine);color:var(--ink);border-radius:999px;font-size:.72rem;font-weight:700;padding:1px 8px}
+  .side .spacer{flex:1;min-height:16px}
+  .together{margin-top:12px;border-radius:var(--r-card);padding:58px 14px 14px;position:relative;overflow:hidden;color:var(--ink);background:#fff}
+  .together svg{position:absolute;left:0;top:0;width:100%;height:46px}
+  .together b,.together p,.together small{position:relative}
+  .together b{font-family:var(--display);font-weight:700;font-size:.95rem;display:block;margin-bottom:4px}
+  .together p{margin:0;font-size:.84rem;line-height:1.35;font-weight:500}
+  .together small{display:none}
+  .together .spark{display:none}
+
+  /* ---------- zona principal ---------- */
+  .main{padding:20px 32px 48px;min-width:0;max-width:1240px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;font-size:.9rem;color:var(--muted)}
+  .crumbs b{color:var(--ink);font-weight:600}
+  .topbar .right{display:flex;align-items:center;gap:12px}
+  .topbar .avatar{display:none}
+  .mlogo{display:none}
+  #fecha::first-letter{text-transform:uppercase}
+
+  h1,h2,h3,h4{font-family:var(--display);letter-spacing:-.02em;margin:0}
+  .eyebrow{display:none}
+  .pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:0 0 18px}
+  .pagehead h1{font-size:1.5rem;font-weight:700}
+  .pagehead p{margin:4px 0 0;color:var(--muted)}
+  .pagehead .acts{display:flex;gap:8px;flex-wrap:wrap}
+
+  .btn{border:1.5px solid var(--ink);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.93rem;display:inline-flex;align-items:center;gap:6px;transition:transform .12s,background .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:active{transform:translateY(1px)}
+  .btn.sec{background:transparent;color:var(--ink)}
+  .btn.lime{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+  #tab-bolsa .btn.lime,#solDlg .btn.lime,.zona.bolsa .btn.lime,.door.bolsa .btn{background:var(--mint);border-color:var(--mint);color:var(--ink)}
+  .btn.danger{background:var(--danger-soft);border-color:transparent;color:var(--danger)}
+  .btn.small{padding:6px 13px;font-size:.84rem}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+  .banner{background:var(--warn-soft);color:var(--warn);border-radius:var(--r-field);padding:10px 14px;margin-bottom:16px;font-size:.9rem}
+
+  /* ---------- portada: la plancha de plástico reciclado ---------- */
+  .hero{position:relative;border-radius:var(--r-hero);overflow:hidden;background:#FAFBFF;padding:40px 40px 28px;margin-bottom:26px;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;isolation:isolate}
+  .hero .terrazzo{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+  .hero h2{font-size:clamp(2.1rem,5.2vw,4.1rem);font-weight:800;line-height:.98;max-width:13ch;letter-spacing:-.035em}
+  .hero .lead{margin:16px 0 0;font-size:1.1rem;max-width:44ch;font-weight:500;background:rgba(250,251,255,.85);display:inline-block;padding:2px 6px;border-radius:6px;margin-left:-6px}
+  .doors{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:14px}
+  .door{border-radius:var(--r-panel);padding:20px 22px;display:flex;flex-direction:column;gap:6px;min-height:170px}
+  .door.biblio{background:var(--cobalt);color:#fff}
+  .door.bolsa{background:var(--mint-soft);color:var(--ink);border:1.5px solid var(--mint)}
+  .door h3{font-size:1.25rem;font-weight:700}
+  .door p{margin:0;font-size:.95rem;max-width:42ch}
+  .door .acts{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;align-items:center}
+  .door.biblio .btn{background:#fff;border-color:#fff;color:var(--cobalt-ink)}
+  .door.biblio .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+  .door .plazos{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .door .plazos span{border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:600}
+  .door.bolsa .meta{color:var(--mint-ink);font-weight:600}
+
+  /* ---------- cifras ---------- */
+  .stats{display:flex;flex-wrap:wrap;gap:8px 36px;margin:0 0 30px;padding:0 4px}
+  .stat{display:flex;align-items:baseline;gap:10px}
+  .stat .ic,.stat .deco,.stat small{display:none}
+  .stat b{font-family:var(--display);font-weight:700;font-size:1.9rem;line-height:1}
+  .stat span{color:var(--muted);font-size:.92rem;order:2}
+  .stat b{order:1}
+
+  .sechead{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 14px}
+  .sechead h3{font-size:1.2rem;font-weight:700}
+  .link{background:none;border:none;color:var(--cobalt-ink);font-weight:600;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 0 32px;border-top:1.5px solid var(--ink)}
+  .how div{color:#3F4366}
+  .how div{padding:14px 18px 0 0;font-size:.95rem;color:var(--muted)}
+  .how b{display:block;font-family:var(--display);font-weight:700;font-size:1rem;color:var(--ink);margin-bottom:4px}
+  .strip{display:none}
+  .door.taller{background:var(--tan-soft);color:var(--ink);border:1.5px solid var(--tangerine)}
+  .door.taller .btn{background:var(--tangerine);border-color:var(--tangerine);color:var(--ink)}
+  .door.taller .meta{color:var(--tan-ink);font-weight:600}
+  .retorno.ta{background:var(--tangerine);color:var(--ink)}
+  #tab-taller .card:first-child{box-shadow:inset 0 0 0 2px var(--tangerine)}
+  #tab-taller .btn.lime,#citaDlg .btn.lime{background:var(--tangerine);border-color:var(--tangerine);color:var(--ink)}
+  #tab-taller .rules span{background:var(--tan-soft)}
+  .maqzona{margin:0 0 12px}
+  .maqzona h4{font-size:.86rem;font-weight:700;margin:0 0 6px;color:var(--tan-ink);font-family:var(--text);letter-spacing:0}
+  .maqzona ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .maqzona li{font-size:.84rem;background:var(--tan-soft);border-radius:999px;padding:4px 11px}
+  .maqzona li.off{background:var(--soft);color:var(--muted);text-decoration:line-through}
+  .form{font-weight:700;color:var(--tan-ink)}
+  .agenda{display:flex;flex-direction:column;gap:6px}
+  .dia{display:grid;grid-template-columns:150px repeat(3,1fr);gap:8px;align-items:center}
+  .dia .fecha{font-weight:600;font-size:.92rem}
+  .dia .fecha small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+  .dia.semana{margin-top:10px}
+  .slot{border:1.5px solid var(--line);background:#fff;border-radius:var(--r-field);padding:8px 10px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:.9rem;transition:border-color .15s,background .15s}
+  .slot:hover:not(:disabled){border-color:var(--tangerine);background:var(--tan-soft)}
+  .slot b{font-weight:600}
+  .slot span{font-size:.8rem;color:var(--muted)}
+  .slot.lleno{background:var(--soft)}
+  .slot:disabled{cursor:not-allowed;opacity:.55}
+  .agendahead{display:grid;grid-template-columns:150px repeat(3,1fr);gap:8px;font-size:.82rem;color:var(--muted);font-weight:600;padding:0 2px}
+  .maqopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;max-height:230px;overflow:auto;padding:2px}
+  .maqopt{display:flex;gap:8px;align-items:flex-start;font-weight:500;font-size:.88rem;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;margin:0;cursor:pointer}
+  .maqopt input{width:auto;margin-top:3px;accent-color:var(--tangerine)}
+  .maqopt small{display:block;color:var(--muted);font-weight:400}
+  .maqopt.no{opacity:.5;cursor:not-allowed}
+  .p-asistio{background:var(--mint-soft);color:var(--mint-ink)} .p-no_asistio{background:var(--danger-soft);color:var(--danger)}
+  .retorno{display:inline-block;vertical-align:middle;font:700 .74rem var(--text);letter-spacing:0;border-radius:999px;padding:3px 11px;margin-left:6px}
+  .retorno.si{background:var(--cobalt);color:#fff}
+  .retorno.no{background:var(--mint);color:var(--ink)}
+  .zona{border-radius:var(--r-panel);padding:22px 22px 24px;margin-bottom:22px;background:rgba(255,255,255,.55)}
+  .zona.biblio{box-shadow:inset 0 0 0 2px var(--cobalt)}
+  .zona.bolsa{box-shadow:inset 0 0 0 2px var(--mint);background:rgba(216,245,234,.55)}
+  .zona .sechead{margin-bottom:4px}
+  .zonadesc{margin:0 0 16px;color:var(--muted)}
+  .cathead{margin-bottom:16px}
+  .cathead h2{margin-bottom:4px}
+  .cathead p{margin:0;color:var(--muted)}
+  .quedar{font-weight:700;font-size:.78rem;color:var(--mint-ink);background:var(--mint-soft);border-radius:999px;padding:2px 9px}
+
+  /* ---------- paneles, tablas y formularios ---------- */
+  .card{background:var(--card);border-radius:var(--r-panel);padding:22px;margin-bottom:18px;border:1px solid rgba(23,24,59,.06);box-shadow:0 1px 2px rgba(23,24,59,.04)}
+  .card h2{font-size:1.35rem;font-weight:700;margin-bottom:14px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  input,select,textarea{background:var(--field);border:1.5px solid var(--line);border-radius:var(--r-field);padding:10px 12px;width:100%;transition:border-color .15s}
+  input:hover,select:hover,textarea:hover{border-color:#B9BFD6}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cobalt);background:#fff}
+  .toolbar input{flex:2;min-width:180px}.toolbar select{flex:1;min-width:150px}
+  label{font-size:.88rem;font-weight:600;display:block;margin-bottom:5px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .full{grid-column:1/-1}
+  .meta{color:var(--muted);font-size:.86rem}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  .hidden{display:none !important}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
+  th{font-weight:600;font-size:.84rem;color:var(--muted)}
+  .tablewrap{overflow-x:auto}
+  .overdue td{background:var(--danger-soft)}
+  .rowacts{display:flex;gap:6px;flex-wrap:wrap}
+  .linkname{background:none;border:none;padding:0;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:var(--cobalt);text-underline-offset:3px}
+
+  /* ---------- objetos: etiquetas de préstamo ---------- */
+  .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+  .item{background:var(--card);border-radius:var(--r-card);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);transition:border-color .15s}
+  .item:hover{border-color:var(--cobalt)}
+  .item .ph{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden}
+  .item .ph img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+  .item .ph .em2{display:none}
+  .item .ph .badge{position:absolute;left:10px;top:10px}
+  .item .top{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center;position:relative}
+  .item .top .emoji{font-size:2.6rem}
+  .item .top .badge{position:absolute;left:10px;top:10px}
+  .item .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1;position:relative}
+  .item .body::before{content:"";position:absolute;top:-1px;left:16px;right:16px;border-top:2px dashed var(--line)}
+  .item h3{font-size:1.02rem;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+  .item .tagrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .code{font-family:var(--display);font-weight:500;font-size:.72rem;background:var(--ink);color:#fff;border-radius:6px;padding:2px 7px;letter-spacing:.02em}
+  .days{font-weight:700;font-size:.8rem;color:var(--cobalt-ink);background:var(--cobalt-soft);border-radius:999px;padding:2px 9px}
+  .item .desc{font-size:.88rem;color:var(--muted)}
+  .mdesc{font-size:.86rem;color:var(--ink)}
+  .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .clamp.abierta{display:block;-webkit-line-clamp:unset;overflow:visible}
+  .mas{align-self:flex-start;background:none;border:none;padding:2px 0;margin-top:-2px;color:var(--cobalt-ink);font-weight:600;font-size:.84rem;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .mat .mas{color:var(--mint-ink)}
+  .item .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+  .actions.acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .actions.acts2 .btn{justify-content:center;padding:8px 10px}
+  .actions.acts2 .btn:only-child{grid-column:1/-1}
+  .item .actions:not(.acts2) .btn,.mat .actions .btn{flex:1;justify-content:center;padding:8px 10px}
+  .sublinks{display:flex;justify-content:center;gap:22px;padding-top:8px;margin-top:8px;border-top:1px solid var(--soft)}
+  .sublink{background:none;border:none;padding:2px 0;font-weight:600;font-size:.84rem;color:var(--muted);cursor:pointer}
+  .sublink:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .sublink.del{color:var(--danger)}
+  .mat .actions:empty{display:none}
+  .mat .sublinks{margin-top:auto}
+  .mat .actions:not(:empty) + .sublinks{margin-top:8px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:#fff;white-space:nowrap}
+  .ok{color:var(--mint-ink);box-shadow:inset 0 0 0 1.5px var(--mint)}
+  .partial{color:var(--warn);box-shadow:inset 0 0 0 1.5px #F0B53A}
+  .none{color:var(--danger);box-shadow:inset 0 0 0 1.5px var(--danger)}
+  .overdue .badge.none{background:#fff}
+
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--soft);white-space:nowrap}
+  .p-pendiente{background:var(--warn-soft);color:var(--warn)} .p-confirmada{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+  .p-recogida,.p-activo,.p-disponible{background:var(--mint-soft);color:var(--mint-ink)}
+  .p-cancelada,.p-caducada,.p-no_adjudicada,.p-no_recogida,.p-retirado,.p-entregado{background:var(--soft);color:var(--muted)}
+  .p-bloqueado,.p-caducado{background:var(--danger-soft);color:var(--danger)}
+  .p-adjudicada,.p-agotado,.p-adjudicado{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+
+  .hoy{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--cobalt-soft);border-radius:var(--r-card);padding:14px 18px;margin-bottom:20px}
+  .hoy b{font-family:var(--display);font-weight:700;font-size:1rem}
+  .check{display:flex;gap:9px;align-items:flex-start;font-size:.88rem;color:var(--muted);font-weight:400}
+  .check input{width:auto;margin-top:4px;accent-color:var(--cobalt)}
+  .devolbox{background:var(--cobalt-soft);border-radius:var(--r-field);padding:11px 14px;display:flex;flex-direction:column;gap:3px}
+  .devolbox b{font-family:var(--display);font-weight:700;font-size:.98rem;color:var(--cobalt-ink)}
+  .devolbox span{font-size:.86rem;color:var(--muted)}
+  .devolbox.big b{font-size:1.25rem}
+  #rDevol:empty{display:none}
+  .verpriv{background:none;border:none;padding:0;color:var(--cobalt-ink);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
+  .privtxt p{margin:0 0 10px;font-size:.92rem}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .hist{max-height:220px;overflow:auto;border-top:1px solid var(--soft);margin-top:14px;padding-top:8px;font-size:.88rem}
+  .hist div{padding:6px 0;border-bottom:1px dashed var(--soft)}
+
+  /* ---------- bolsa de material (verde menta) ---------- */
+  #tab-catalogo .card{box-shadow:inset 0 0 0 2px var(--cobalt)}
+  #tab-bolsa .card:first-child{background:#fff;border-color:transparent;box-shadow:inset 0 0 0 2px var(--mint)}
+  .bolsahead{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}
+  .bolsahead h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .gratis{background:var(--mint);color:var(--ink);border-radius:999px;font:700 .78rem var(--text);padding:3px 11px;letter-spacing:0}
+  .prio{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:p}
+  .prio li{display:flex;align-items:center;gap:12px;font-size:.92rem;padding:7px 0;border-bottom:1px solid rgba(11,122,88,.18)}
+  .prio li span{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 .8rem var(--display);flex:none}
+  .prio li:first-child span{background:var(--mint-ink)}
+  .rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .rules span{font-size:.82rem;background:var(--mint-soft);border-radius:999px;padding:4px 11px}
+  .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .mat{border:1px solid var(--line);border-radius:var(--r-card);padding:14px;background:var(--card);display:flex;flex-direction:column;gap:5px;transition:border-color .15s}
+  .mat:hover{border-color:var(--mint)}
+  .mat .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .mat .ic{font-size:1.5rem}
+  .mat h4{font-size:.98rem;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+  .mat .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+  .mat .pill.p-disponible{background:var(--mint);color:var(--ink)}
+  .t1b{background:var(--mint-soft);color:var(--mint-ink)} .t2b{background:var(--cobalt-soft);color:var(--cobalt-ink)}
+  .t3b{background:#EFE6FF;color:#5B2DB8} .t4b{background:#FFE6F2;color:#A3165F} .t5b{background:var(--warn-soft);color:var(--warn)}
+  .rank{font-family:var(--display);font-weight:700;font-size:1.05rem}
+  .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:.86rem}
+  .adjbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+
+  /* ---------- fotos ---------- */
+  .fotobox{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  .fotoprev{width:150px;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:var(--r-field);display:grid;place-items:center;overflow:hidden;background:var(--paper);color:var(--muted);font-size:.84rem;flex:none}
+  .fotoprev img{width:100%;height:100%;object-fit:cover}
+  .fotoctl{flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px}
+  .fotoctl .row{display:flex;gap:8px;flex-wrap:wrap}
+  .resfoto{width:100%;max-height:200px;object-fit:contain;background:#fff;border-radius:var(--r-card);margin-bottom:10px;border:1px solid var(--line)}
+
+  /* ---------- avisos y diálogos ---------- */
+  .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,12px);background:var(--ink);color:#fff;font-weight:600;padding:11px 20px;border-radius:999px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:calc(100% - 32px);z-index:30}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  dialog{border:none;border-radius:var(--r-panel);background:var(--card);color:var(--ink);max-width:540px;width:calc(100% - 32px);padding:24px;box-shadow:0 30px 80px rgba(23,24,59,.28)}
+  dialog h2{font-size:1.3rem;font-weight:700;margin-bottom:12px}
+  dialog::backdrop{background:rgba(23,24,59,.45);backdrop-filter:blur(4px)}
+  dialog[open]{animation:abrir .22s ease-out}
+  @keyframes abrir{from{opacity:0;transform:translateY(10px) scale(.98)}}
+
+  /* ---------- la única animación de la portada ---------- */
+  .terrazzo .fleck{transform-box:fill-box;transform-origin:center;animation:caer .7s cubic-bezier(.2,1.25,.4,1) both;animation-delay:calc(var(--d) * 1ms)}
+  @keyframes caer{from{opacity:0;transform:translateY(-24px) rotate(-40deg) scale(.4)}}
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
+
+  /* ---------- móvil ---------- */
+  @media (max-width: 900px){
+    .app{grid-template-columns:1fr}
+    .dia,.agendahead{grid-template-columns:1fr 1fr 1fr}
+    .dia .fecha{grid-column:1/-1}
+    .agendahead span:first-child{display:none}
+    .slot{flex-direction:column;gap:0}
+    .side{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;z-index:20;padding:6px;flex-direction:row;overflow:visible}
+    .side .logo,.side h6,.side .spacer,.together,.side .sys{display:none}
+    .side nav{flex-direction:row;width:100%;justify-content:space-around;gap:2px;overflow-x:auto;scrollbar-width:none}
+    .nav{flex-direction:column;gap:3px;font-size:.7rem;padding:7px 6px;justify-content:center;text-align:center;min-width:62px;position:relative}
+    .nav .lbl-l{display:none}
+    .navbadge{position:absolute;top:2px;right:6px;margin:0}
+    .main{padding:14px 16px 100px}
+    .crumbs{display:none}
+    .mlogo{display:flex;align-items:center;gap:8px;font:700 1rem var(--display);color:var(--ink)}
+    .mlogo .mark{width:30px;height:30px;border-radius:9px;overflow:hidden;background:var(--paper)}
+    #fecha{display:none}
+    .hero{padding:26px 20px 18px;min-height:0}
+    .doors{grid-template-columns:1fr}
+    .door{min-height:0}
+    .how{grid-template-columns:1fr}
+    .how div{padding:12px 0 0}
+    .bolsahead{grid-template-columns:1fr}
+    .toast{bottom:90px}
+  }
+  @media (min-width: 901px){ .nav .lbl-s{display:none} }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- ===== BARRA LATERAL ===== -->
+  <aside class="side">
+    <div class="logo">
+      <span class="mark"><svg class="tz" data-n="16" data-seed="7" viewBox="0 0 40 40" aria-hidden="true"></svg></span>
+      <div><b>CircuLab</b><small>UAB Open Labs</small></div>
+    </div>
+    <h6>Biblioteca de las cosas (retornable)</h6>
+    <nav>
+      <button class="nav active" data-tab="resumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span class="lbl-l">Resumen</span><span class="lbl-s">Inicio</span></button>
+      <button class="nav" data-tab="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl-l">Objetos en préstamo</span><span class="lbl-s">Préstamo</span></button>
+      <button class="nav staff" data-tab="prestamos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span class="lbl-l">Préstamos</span><span class="lbl-s">Préstamos</span></button>
+      <button class="nav staff" data-tab="reservas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"/></svg><span class="lbl-l">Reservas</span><span class="lbl-s">Reservas</span><span class="navbadge hidden" id="resBadge"></span></button>
+      <button class="nav staff" data-tab="usuarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/></svg><span class="lbl-l">Usuarios</span><span class="lbl-s">Usuarios</span></button>
+      <button class="nav staff" data-tab="nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl-l">Añadir objeto</span><span class="lbl-s">Añadir</span></button>
+      <button class="nav staff" data-tab="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lbl-l">Historial</span><span class="lbl-s">Historial</span></button>
+      <button class="nav staff" data-tab="datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl-l">Informes</span><span class="lbl-s">Informes</span></button>
+      <h6 class="navsep">Bolsa de material (no retornable)</h6>
+      <button class="nav" data-tab="bolsa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="m10 14 2 2 3-4"/></svg><span class="lbl-l">Material para quedarse</span><span class="lbl-s">Bolsa</span><span class="navbadge hidden" id="bolsaBadge"></span></button>
+      <h6 class="navsep">Taller (cita previa)</h6>
+      <button class="nav" data-tab="taller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="lbl-l">Reservar el taller</span><span class="lbl-s">Taller</span><span class="navbadge hidden" id="tallerBadge"></span></button>
+    </nav>
+    <div class="spacer"></div>
+    <h6>Sistema</h6>
+    <div class="sys">
+      <button class="nav" id="loginBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/></svg><span id="loginLbl">Acceso del personal</span></button>
+      <button class="nav" id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Actualizar</button>
+    </div>
+    <div class="together">
+      <svg class="tz" data-n="34" data-seed="21" viewBox="0 0 220 46" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="background:#FAFBFF"></svg>
+      <b>Pídelo, úsalo, devuélvelo.</b>
+      <p>Cada objeto prestado es uno que nadie tiene que comprar.</p>
+    </div>
+  </aside>
+
+  <!-- ===== CONTENIDO ===== -->
+  <div class="main">
+    <div class="topbar">
+      <div class="mlogo"><span class="mark"><svg class="tz" data-n="12" data-seed="7" viewBox="0 0 40 40" aria-hidden="true"></svg></span>CircuLab</div>
+      <div class="crumbs">CircuLab UAB &nbsp;/&nbsp; <span id="crumbSec">Biblioteca de las cosas</span> &nbsp;/&nbsp; <b id="crumb">Resumen</b></div>
+      <div class="right">
+        <button class="btn sec small" id="mLogin" style="display:none">🔑</button>
+        <span id="fecha"></span>
+      </div>
+    </div>
+
+    <div class="banner hidden" id="cfgBanner">⚠️ Esta página debe abrirse desde la URL de la aplicación web de Apps Script (la que termina en <code>/exec</code>).</div>
+
+    <main>
+      <!-- RESUMEN -->
+      <section id="tab-resumen">
+        <div class="pagehead staff">
+          <div>
+            <h1>Panel del CircuLab</h1>
+            <p>Préstamos, reservas y bolsa de material en un solo sitio.</p>
+          </div>
+          <div class="acts">
+            <button class="btn sec" onclick="irA('nuevo')">Añadir objeto</button>
+            <button class="btn" onclick="nuevoPrestamo()">Registrar préstamo</button>
+          </div>
+        </div>
+
+        <div class="hoy staff hidden" id="hoyBox"><div><b id="hoyTxt"></b><div class="meta" id="hoySub"></div></div><button class="btn lime small" onclick="irA('reservas')">Ver reservas</button></div>
+
+        <div class="hero">
+          <svg class="terrazzo" id="terrazzo" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+          <div>
+            <h2>Lo que necesitas ya existe en el campus.</h2>
+            <p class="lead">En el CircuLab de la UAB las cosas no se compran: se piden prestadas o las puedes reutilizar. <span id="sync" class="meta"></span></p>
+          </div>
+          <div class="doors">
+            <div class="door biblio">
+              <h3>Biblioteca de las cosas</h3>
+              <p>Herramientas, electrodomésticos, material de deporte y de eventos. Lo reservas, lo usas y lo devuelves.</p>
+              <div class="plazos"><span>5 días</span><span>10 días</span><span>30 días</span></div>
+              <div class="acts">
+                <button class="btn" onclick="irA('catalogo')">Ver objetos</button>
+                <button class="btn sec staffOff" onclick="document.querySelector('.how').scrollIntoView({behavior:'smooth'})">Cómo funciona</button>
+              </div>
+            </div>
+            <div class="door bolsa">
+              <h3>Bolsa de material</h3>
+              <p>Muebles, informática y otros objetos que buscan una segunda vida. Lo pides, te lo adjudican y te lo quedas, gratis.</p>
+              <span id="stripInfo" class="meta"></span>
+              <div class="acts"><button class="btn" onclick="irA('bolsa')">Ver la bolsa</button></div>
+            </div>
+            <div class="door taller">
+              <h3>Taller</h3>
+              <p>Usa la maquinaria del CircuLab para tus proyectos: plástico reciclado, madera y biomateriales.</p>
+              <span id="tallerInfo" class="meta"></span>
+              <div class="acts"><button class="btn" onclick="irA('taller')">Pedir cita</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="how staffOff">
+          <div><b>1. Busca y reserva</b>Elige el objeto y el día que vienes a recogerlo.</div>
+          <div><b>2. Recógelo</b>En el CircuLab, en la deixalleria del campus, de lunes a jueves.</div>
+          <div><b>3. Devuélvelo a tiempo</b>Cada día de retraso son <span class="penalN">2</span> días sin poder reservar, para que todo el mundo pueda usar las cosas.</div>
+        </div>
+
+        <div class="zona biblio">
+          <div class="sechead"><h3>Biblioteca de las cosas <span class="retorno si">Retornable</span></h3><button class="link" onclick="irA('catalogo')">Ver todos los objetos</button></div>
+          <p class="zonadesc">Se piden prestados y se devuelven dentro de su plazo.</p>
+          <div class="items" id="destacados"></div>
+        </div>
+        <div class="zona bolsa">
+          <div class="sechead"><h3>Bolsa de material <span class="retorno no">No retornable</span></h3><button class="link" onclick="irA('bolsa')">Ver todo el material</button></div>
+          <p class="zonadesc">Se solicita, se adjudica por prioridad y te lo quedas. Gratis.</p>
+          <div class="mats" id="destacadosBolsa"></div>
+        </div>
+      </section>
+
+      <!-- INVENTARIO -->
+      <section id="tab-catalogo" class="hidden">
+        <div class="card">
+          <div class="cathead biblio">
+            <div>
+              <h2>Biblioteca de las cosas <span class="retorno si">Retornable</span></h2>
+              <p>Objetos en préstamo: los reservas, los usas durante 5, 10 o 30 días y los devuelves al CircuLab.</p>
+            </div>
+          </div>
+          <div class="toolbar">
+            <input id="q" type="search" placeholder="Buscar por nombre, código o descripción…">
+            <select id="fCat"><option value="">Todas las categorías</option></select>
+            <select id="fDisp">
+              <option value="">Todos</option>
+              <option value="disp">Solo disponibles</option>
+              <option value="agotado">Sin unidades libres</option>
+            </select>
+          </div>
+          <div class="items" id="items"><div class="empty full">Cargando…</div></div>
+        </div>
+      </section>
+
+      <section id="tab-prestamos" class="hidden">
+        <div class="card">
+          <h2>Préstamos activos</h2>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Objeto</th><th>Persona</th><th>Contacto</th><th>Salida</th><th>Devolución prevista</th><th></th></tr></thead>
+            <tbody id="loans"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section id="tab-reservas" class="hidden">
+        <div class="card">
+          <h2>Reservas</h2>
+          <div class="toolbar">
+            <input id="rq" type="search" placeholder="Buscar por persona u objeto…">
+            <select id="rFiltro">
+              <option value="activas">Activas (pendientes y confirmadas)</option>
+              <option value="hoy">Recogida hoy</option>
+              <option value="todas">Todas</option>
+            </select>
+          </div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Recogida</th><th>Objeto</th><th>Persona</th><th>Estado</th><th>Notas</th><th></th></tr></thead>
+            <tbody id="resTabla"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section id="tab-usuarios" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <h2 style="margin:0">Usuarios</h2>
+            <button class="btn" onclick="abrirUsuario()">Nuevo usuario</button>
+          </div>
+          <div class="toolbar">
+            <input id="uq" type="search" placeholder="Buscar por nombre, email o NIU…">
+            <select id="uFiltro">
+              <option value="">Todos</option>
+              <option value="activos">Con préstamos activos</option>
+              <option value="retraso">Con retrasos</option>
+              <option value="bloqueado">Bloqueados</option>
+              <option value="sancion">Con penalización</option>
+            </select>
+          </div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Nombre</th><th>Contacto</th><th>Tipo</th><th>Préstamos</th><th>Activos</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="userTabla"></tbody>
+          </table></div>
+          <p class="meta">Las fichas se crean solas al registrar un préstamo. Las personas bloqueadas no pueden reservar ni llevarse objetos.</p>
+        </div>
+      </section>
+
+      <section id="tab-nuevo" class="hidden">
+        <div class="card">
+          <h2 id="formTitle">Añadir objeto</h2>
+          <form id="itemForm">
+            <input type="hidden" id="iId">
+            <div class="grid2">
+              <div><label>Nombre *</label><input id="iNombre" required placeholder="Ej.: Taladro percutor"></div>
+              <div><label>Código / referencia</label><input id="iCodigo" placeholder="Se genera si se deja vacío"></div>
+              <div><label>Categoría *</label><input id="iCat" list="catList" required placeholder="Herramientas, Cocina, Electrónica…">
+                <datalist id="catList"></datalist></div>
+              <div><label>Unidades totales *</label><input id="iUnidades" type="number" min="1" value="1" required></div>
+              <div><label>Estado</label>
+                <select id="iEstado"><option>Nuevo</option><option selected>Buen estado</option><option>Usado</option><option>Necesita reparación</option></select></div>
+              <div><label>Ubicación en el almacén</label><input id="iUbic" placeholder="Estantería A-3"></div>
+              <div><label>Días máximos de préstamo</label><input id="iDias" type="number" min="1" value="14"></div>
+              <div><label>Procedencia</label><input id="iProc" placeholder="Donación, deixalleria, compra…"></div>
+              <div class="full"><label>Descripción / accesorios incluidos</label><textarea id="iDesc" rows="3"></textarea></div>
+              <div class="full"><label>Foto del objeto</label>
+                <div class="fotobox">
+                  <div class="fotoprev" id="fotoPrev">Sin foto</div>
+                  <div class="fotoctl">
+                    <div class="row">
+                      <label class="btn sec small" style="margin:0;cursor:pointer">📷 Hacer o elegir foto<input type="file" id="iFoto" accept="image/*" capture="environment" hidden></label>
+                      <button class="btn danger small hidden" type="button" id="quitarFoto">Quitar foto</button>
+                    </div>
+                    <input id="iFotoUrl" type="url" placeholder="…o pega el enlace de una imagen (https://…)">
+                    <div class="meta">Se reduce automáticamente y se guarda en la carpeta «Biblioteca de las Cosas · fotos» de Google Drive.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+              <button class="btn" type="submit">Guardar</button>
+              <button class="btn sec" type="button" id="cancelEdit">Limpiar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-historial" class="hidden">
+        <div class="card">
+          <h2>Historial de préstamos devueltos</h2>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Objeto</th><th>Persona</th><th>Salida</th><th>Devuelto</th><th>Puntualidad</th><th>Notas</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section id="tab-bolsa" class="hidden">
+        <div class="card">
+          <div class="bolsahead">
+            <div>
+              <h2 style="margin-bottom:6px">Bolsa de material reutilizable <span class="retorno no">No retornable</span> <span class="gratis">Gratis</span></h2>
+              <p class="meta" style="margin:0 0 10px;font-size:.98rem;color:var(--ink)">Muebles, informática y otros objetos en buen estado que llegan a la deixalleria del campus buscan una segunda vida. Elige lo que te sirva y pídelo: si te lo adjudican, es tuyo, gratis y sin devolverlo. Las peticiones se reparten por orden de prioridad y te avisamos por email.</p>
+              <div class="rules">
+                <span>📦 Máx. <b id="rMaxP">3</b> productos por adjudicación (particulares) · <b id="rMaxE">5</b> (entidades)</span>
+                <span>💻 Ordenadores: solo instituciones públicas y entidades sin ánimo de lucro</span>
+                <span>🪪 Recogida en <b id="rDias">7</b> días con identificación y firma</span>
+                <span>🏛️ Unidades UAB: acreditación firmada por la dirección</span>
+                <span>⏳ Lo que nadie pide en <b id="rCad">30</b> días va a reciclaje</span>
+              </div>
+            </div>
+            <div>
+              <div class="meta" style="font-weight:700;margin-bottom:6px">Orden de prioridad</div>
+              <ol class="prio" id="prioList"></ol>
+              <div class="meta" style="margin-top:8px">Si hay empate: primero quien <b>no haya recibido material en las dos últimas adjudicaciones</b>, y después la <b>solicitud más antigua</b>.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card staff hidden">
+          <div class="adjbar">
+            <div><h2 style="margin:0">Adjudicación</h2><div class="meta" id="adjInfo"></div></div>
+            <button class="btn lime" id="adjBtn" onclick="ejecutarAdjudicacion()">Ejecutar adjudicación</button>
+          </div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Material</th><th>Puesto</th><th>Solicitante</th><th>Tipo</th><th>Prioridad</th><th>Fecha</th><th>Uds.</th><th></th></tr></thead>
+            <tbody id="rankTabla"></tbody>
+          </table></div>
+        </div>
+
+        <div class="card staff hidden">
+          <h2>Pendiente de recoger</h2>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Nº</th><th>Material</th><th>Solicitante</th><th>Uds.</th><th>Recoger antes del</th><th></th></tr></thead>
+            <tbody id="recogerTabla"></tbody>
+          </table></div>
+        </div>
+
+        <div class="card">
+          <div class="adjbar" style="margin-bottom:10px">
+            <h2 style="margin:0">Material para quedarse</h2>
+            <button class="btn staff hidden" onclick="abrirMaterial()">Añadir material</button>
+          </div>
+          <div class="toolbar">
+            <input id="mq" type="search" placeholder="Buscar material…">
+            <select id="mCat"><option value="">Todas las categorías</option></select>
+            <select id="mSit" class="staff hidden">
+              <option value="activo">Disponible y adjudicado</option>
+              <option value="caducado">Más de 30 días sin solicitudes</option>
+              <option value="todo">Todo (también entregado y retirado)</option>
+            </select>
+          </div>
+          <div class="mats" id="mats"></div>
+        </div>
+      </section>
+
+      <section id="tab-taller" class="hidden">
+        <div class="card">
+          <div class="bolsahead">
+            <div>
+              <h2 style="margin-bottom:6px">Taller del CircuLab <span class="retorno ta">Con cita previa</span></h2>
+              <p class="meta" style="margin:0 0 10px">Un espacio para unas 20 personas con maquinaria para trabajar plástico reciclado, madera y biomateriales. Abre de lunes a jueves, de 9:30 a 13:30 y de 15:00 a 17:00. Pide cita para una franja de 2 horas e indica qué máquinas vas a usar.</p>
+              <div class="rules">
+                <span>⏱️ Franjas de 2 horas</span>
+                <span>👥 Hasta <b class="tMaxP">6</b> personas por cita</span>
+                <span>⚠️ Máquinas con formación: la cita queda pendiente hasta que el personal la confirma</span>
+                <span>🙅 Si no vienes sin avisar: <b class="tPenal">7</b> días sin reservar</span>
+                <span>📅 Hasta <b class="tAnt">3</b> semanas vista</span>
+              </div>
+            </div>
+            <div>
+              <div class="meta" style="font-weight:700;margin-bottom:8px">Máquinas y herramientas</div>
+              <div id="maqList"></div>
+              <div class="meta"><span class="form">⚠️</span> requiere formación previa.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Elige día y franja</h2>
+          <div class="agendahead"><span>Día</span><span>Mañana 9:30–11:30</span><span>Mañana 11:30–13:30</span><span>Tarde 15:00–17:00</span></div>
+          <div class="agenda" id="agenda"></div>
+        </div>
+
+        <div class="card staff hidden">
+          <div class="adjbar">
+            <h2 style="margin:0">Citas del taller</h2>
+            <select id="cFiltro" style="width:auto">
+              <option value="proximas">Próximas</option>
+              <option value="pendientes">Pendientes de confirmar</option>
+              <option value="hoy">Hoy</option>
+              <option value="todas">Todas</option>
+            </select>
+          </div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Cuándo</th><th>Nº</th><th>Persona</th><th>Proyecto</th><th>Máquinas</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="citasTabla"></tbody>
+          </table></div>
+        </div>
+
+        <div class="card staff hidden">
+          <div class="adjbar">
+            <h2 style="margin:0">Máquinas</h2>
+            <button class="btn" onclick="abrirMaquina()">Añadir máquina</button>
+          </div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Código</th><th>Máquina</th><th>Zona</th><th>Formación</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="maqTabla"></tbody>
+          </table></div>
+        </div>
+
+        <div class="card staffOff">
+          <h2>¿No puedes venir?</h2>
+          <p class="meta" style="margin-top:-6px">Cancela tu cita para que otra persona pueda usar el hueco.</p>
+          <form id="cancelCitaForm" class="grid2" style="align-items:end">
+            <div><label>Código de la cita</label><input id="ccCodigo" required placeholder="T-0001"></div>
+            <div><label>Email o NIU con el que la pediste</label><input id="ccContacto" required></div>
+            <div><button class="btn sec" type="submit">Cancelar mi cita</button></div>
+          </form>
+        </div>
+      </section>
+
+      <section id="tab-datos" class="hidden">
+        <div class="card">
+          <h2>Informes y copia de seguridad</h2>
+          <p class="meta">Los datos viven en la Google Sheet: puedes abrirla, filtrarla o descargarla desde Google. Aquí tienes además exportaciones rápidas.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="expCsv">Inventario (CSV)</button>
+            <button class="btn sec" id="expLoans">Préstamos (CSV)</button>
+            <button class="btn sec" id="expRes">Reservas (CSV)</button>
+            <button class="btn sec" id="expUsers">Usuarios (CSV)</button>
+            <button class="btn sec" id="expMat">Bolsa: material (CSV)</button>
+            <button class="btn sec" id="expSol">Bolsa: solicitudes (CSV)</button>
+            <button class="btn sec" id="expCitas">Taller: citas (CSV)</button>
+            <button class="btn sec" id="expJson">Copia completa (JSON)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="loanDlg">
+  <form method="dialog" id="loanForm">
+    <h2 style="margin-top:0">Registrar préstamo</h2>
+    <p id="loanItemName" class="meta"></p>
+    <input type="hidden" id="lReserva">
+    <div class="grid2">
+      <div><label>Email / NIU *</label><input id="lContacto" required list="userList" autocomplete="off" placeholder="Empieza a escribir…"><datalist id="userList"></datalist></div>
+      <div><label>Nombre de la persona *</label><input id="lNombre" required></div>
+      <div><label>Teléfono</label><input id="lTel"></div>
+      <div><label>Fecha de salida</label><input id="lSalida" type="date" required></div>
+      <div><label>Devolución prevista</label><input id="lDevol" type="date" required></div>
+      <div class="full"><label>Notas (estado al salir, accesorios…)</label><textarea id="lNotas" rows="2"></textarea></div>
+      <label class="check full" id="lPrivBox"><input type="checkbox" id="lPriv"> <span>La persona ha leído y acepta la protección de datos. <button type="button" class="verpriv" onclick="verPrivacidad()">Ver protección de datos</button></span></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn" value="ok">Confirmar préstamo</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="resDlg">
+  <form method="dialog" id="resForm">
+    <h2 style="margin-top:0">Reservar 🙌</h2>
+    <img id="resFoto" class="resfoto hidden" alt="" referrerpolicy="no-referrer">
+    <p id="resItemName" class="meta"></p>
+    <div class="grid2">
+      <div class="full"><label>Tu nombre *</label><input id="rNombre" required maxlength="80"></div>
+      <div><label>Email UAB o NIU *</label><input id="rContacto" required maxlength="80" placeholder="nombre@autonoma.cat"></div>
+      <div><label>Teléfono (opcional)</label><input id="rTel" maxlength="30"></div>
+      <div class="full"><label>¿Qué día vienes a recogerlo? *</label><input id="rFecha" type="date" required>
+        <div class="meta">De lunes a jueves, de 9:30 a 13:30 y de 15:00 a 17:00, en el CircuLab (deixalleria del campus).</div></div>
+      <div class="full devolbox" id="rDevol"></div>
+      <div class="full"><label>¿Para qué lo necesitas? (opcional)</label><textarea id="rNotas" rows="2" maxlength="300"></textarea></div>
+      <input class="hp" id="rWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check full"><input type="checkbox" id="rPriv" required> <span>Acepto la protección de datos: el CircuLab usará mis datos solo para gestionar esta reserva y el préstamo. <button type="button" class="verpriv" onclick="verPrivacidad()">Ver protección de datos</button></span></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn lime" value="ok">Reservar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="userDlg">
+  <form method="dialog" id="userForm">
+    <h2 style="margin-top:0" id="userTitle">Nuevo usuario</h2>
+    <input type="hidden" id="uId">
+    <div class="grid2">
+      <div class="full"><label>Nombre *</label><input id="uNombre" required></div>
+      <div><label>Email / NIU *</label><input id="uContacto" required></div>
+      <div><label>Teléfono</label><input id="uTel"></div>
+      <div><label>Tipo</label><select id="uTipo"><option value="">—</option><option>Estudiante</option><option>PDI</option><option>PTGAS</option><option>Entidad</option><option>Otro</option></select></div>
+      <div><label>Estado</label><select id="uEstado"><option value="activo">Activo</option><option value="bloqueado">Bloqueado</option></select></div>
+      <div class="full"><label>Notas</label><textarea id="uNotas" rows="2"></textarea></div>
+      <label class="check full" id="uPrivBox"><input type="checkbox" id="uPriv"> <span>La persona ha leído y acepta la protección de datos. <button type="button" class="verpriv" onclick="verPrivacidad()">Ver protección de datos</button></span></label>
+    </div>
+    <div class="hist" id="uHist"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cerrar</button>
+      <button class="btn" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="solDlg">
+  <form method="dialog" id="solForm">
+    <h2 style="margin-top:0">Solicitar material ♻️</h2>
+    <p id="solItemName" class="meta"></p>
+    <div class="grid2">
+      <div class="full"><label>¿Quién lo solicita? *</label>
+        <select id="sTipo" required><option value="">Elige una opción…</option></select>
+        <div class="meta" id="sTipoInfo"></div></div>
+      <div class="full" id="sEntidadBox"><label id="sEntidadLbl">Departamento, institución o entidad *</label><input id="sEntidad" maxlength="120"></div>
+      <div><label>Nombre y apellidos *</label><input id="sNombre" required maxlength="80"></div>
+      <div><label>Email *</label><input id="sContacto" type="email" required maxlength="80" placeholder="Aquí recibirás el resultado"></div>
+      <div><label>Teléfono (opcional)</label><input id="sTel" maxlength="30"></div>
+      <div><label>Unidades *</label><input id="sUds" type="number" min="1" value="1" required></div>
+      <div class="full"><label>¿Para qué lo usarás? (opcional)</label><textarea id="sMotivo" rows="2" maxlength="400"></textarea></div>
+      <div class="full warnbox hidden" id="sAviso"></div>
+      <label class="check full hidden" id="sAcredBox"><input type="checkbox" id="sAcred"> Traeré la acreditación firmada por la dirección del departamento que confirma que el material no es para uso personal.</label>
+      <input class="hp" id="sWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check full"><input type="checkbox" id="sPriv" required> <span>Acepto la protección de datos: mis datos solo se usarán para gestionar esta solicitud. Sé que solicitar no garantiza la adjudicación. <button type="button" class="verpriv" onclick="verPrivacidad()">Ver protección de datos</button></span></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn lime" value="ok">Enviar solicitud</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="infoDlg">
+  <form method="dialog">
+    <h2 style="margin-top:0" id="infoTitle"></h2>
+    <div id="infoBody"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" value="ok">Entendido</button></div>
+  </form>
+</dialog>
+
+<dialog id="matDlg">
+  <form method="dialog" id="matForm">
+    <h2 style="margin-top:0" id="matTitle">Añadir material a la bolsa</h2>
+    <input type="hidden" id="mId">
+    <div class="grid2">
+      <div class="full"><label>Nombre *</label><input id="mNombre" required placeholder="Ej.: Silla de oficina"></div>
+      <div><label>Categoría *</label><input id="mCatIn" required list="matCatList" placeholder="Mobiliario, Informática…"><datalist id="matCatList"><option value="Mobiliario"><option value="Informática"><option value="Electrodomésticos"><option value="Material de oficina"><option value="Otros"></datalist></div>
+      <div><label>Unidades disponibles *</label><input id="mCant" type="number" min="0" value="1" required></div>
+      <div><label>Estado</label><select id="mEstado"><option>Buen estado</option><option>Usado</option><option>Funciona (sin garantía)</option></select></div>
+      <div><label>Código</label><input id="mCodigo" placeholder="Se genera si se deja vacío"></div>
+      <div class="full"><label>Características básicas</label><textarea id="mDesc" rows="2" placeholder="Medidas, color, modelo…"></textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="citaDlg">
+  <form method="dialog" id="citaForm">
+    <h2 style="margin-top:0">Reservar el taller</h2>
+    <p id="citaCuando" class="meta"></p>
+    <div class="grid2">
+      <div><label>Tu nombre *</label><input id="tNombre" required maxlength="80"></div>
+      <div><label>Email UAB o NIU *</label><input id="tContacto" required maxlength="80"></div>
+      <div><label>Teléfono (opcional)</label><input id="tTel" maxlength="30"></div>
+      <div><label>¿Cuántas personas venís? *</label><input id="tPersonas" type="number" min="1" value="1" required></div>
+      <div class="full"><label>¿Qué vas a hacer? *</label><textarea id="tProyecto" rows="2" maxlength="400" required placeholder="Ej.: prensar tapones para hacer una plancha y cortarla para un taburete"></textarea></div>
+      <div class="full"><label>Máquinas que necesitas</label><div class="maqopts" id="tMaqs"></div></div>
+      <div class="full warnbox hidden" id="tAviso"></div>
+      <input class="hp" id="tWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check full"><input type="checkbox" id="tPriv" required> <span>Acepto la protección de datos: el CircuLab usará mis datos solo para gestionar esta cita. Si no puedo venir, la cancelaré. <button type="button" class="verpriv" onclick="verPrivacidad()">Ver protección de datos</button></span></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn lime" value="ok">Pedir cita</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="maqDlg">
+  <form method="dialog" id="maqForm">
+    <h2 style="margin-top:0" id="maqTitle">Añadir máquina</h2>
+    <input type="hidden" id="qId">
+    <div class="grid2">
+      <div class="full"><label>Nombre *</label><input id="qNombre" required></div>
+      <div><label>Zona *</label><input id="qZona" required list="zonasList"><datalist id="zonasList"><option value="Reciclaje de plástico"><option value="Plástico y biomateriales"><option value="Biomateriales"><option value="Madera y bricolaje"><option value="Electrónica"><option value="Espacio de trabajo"></datalist></div>
+      <div><label>Código</label><input id="qCodigo" placeholder="Se genera si se deja vacío"></div>
+      <div><label>¿Requiere formación?</label><select id="qForm"><option value="si">Sí</option><option value="no">No</option></select></div>
+      <div><label>Estado</label><select id="qEstado"><option value="disponible">Disponible</option><option value="fuera de servicio">Fuera de servicio</option></select></div>
+      <div class="full"><label>Para qué sirve</label><textarea id="qDesc" rows="2"></textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="privDlg">
+  <form method="dialog">
+    <h2 style="margin-top:0">Protección de datos</h2>
+    <div class="privtxt">
+      <p><b>Quién trata tus datos:</b> el CircuLab de los UAB Open Labs (Universitat Autònoma de Barcelona).</p>
+      <p><b>Para qué:</b> solo para gestionar tus reservas, préstamos, solicitudes de material y citas del taller, y avisarte sobre ellas.</p>
+      <p><b>Qué datos:</b> nombre, email o NIU y, si quieres, teléfono. No pedimos nada más.</p>
+      <p><b>Quién los ve:</b> solo el personal del CircuLab. No se publican en la web ni se ceden a nadie.</p>
+      <p><b>Tus derechos:</b> puedes pedir ver, corregir o borrar tus datos escribiendo a openlabs@uab.cat.</p>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" value="ok">Entendido</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY_CLAVE = 'bibliotecaCosas_clave';
+let db = { items: [], prestamos: [], reservas: [], usuarios: [], material: [], solicitudes: [], maquinas: [], ocupacionTaller: {}, citas: [] };
+let reglas = { maxDias: 14, diasRecogida: [1,2,3,4] };
+let staff = false;
+let ocupado = false;
+
+const $ = s => document.querySelector(s);
+const hoyLocal = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const sumarDias = (f,n) => { const d = new Date(f+'T12:00:00'); d.setDate(d.getDate()+Number(n)); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const fmt = f => f ? new Date(f+'T12:00:00').toLocaleDateString('es-ES') : '—';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3000); }
+const getClave = () => { try{ return localStorage.getItem(KEY_CLAVE); }catch(e){ return null; } };
+const setClave = v => { try{ v ? localStorage.setItem(KEY_CLAVE, v) : localStorage.removeItem(KEY_CLAVE); }catch(e){} };
+const configurado = () => typeof google !== 'undefined' && google.script && google.script.run;
+
+$('#fecha').textContent = new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+/* ---------- comunicación con Google Sheets (google.script.run) ---------- */
+function llamar(fn, arg){
+  return new Promise((ok, ko) => {
+    const r = google.script.run.withSuccessHandler(ok).withFailureHandler(ko);
+    arg === undefined ? r[fn]() : r[fn](arg);
+  });
+}
+const apiGet = () => llamar('apiPublico');
+const apiPost = (action, data) => llamar('apiPersonal', { action, data: data || {}, clave: getClave() });
+function aplicar(res){
+  db = { items: res.items || [], prestamos: res.prestamos || [], reservas: res.reservas || [], usuarios: res.usuarios || [],
+        material: res.material || [], solicitudes: res.solicitudes || [],
+        maquinas: res.maquinas || [], ocupacionTaller: res.ocupacionTaller || {}, citas: res.citas || [] };
+  if(res.reglas) reglas = res.reglas;
+  document.querySelectorAll('.penalN').forEach(e=>e.textContent=penal());
+  staff = !!res.staff;
+  $('#sync').textContent = '· actualizado ' + new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  render();
+}
+async function cargar(silencioso){
+  if(!configurado()){ $('#cfgBanner').classList.remove('hidden'); $('#items').innerHTML='<div class="empty full">Sin conexión configurada.</div>'; render(); return; }
+  try{
+    let res;
+    if(getClave()){
+      res = await apiPost('list');
+      if(!res.ok){ setClave(null); toast('Sesión de personal cerrada: ' + res.error); res = await apiGet(); }
+    } else res = await apiGet();
+    aplicar(res);
+  }catch(e){ if(!silencioso) toast('No se pudo conectar con Google Sheets'); }
+}
+async function accion(action, data, okMsg){
+  if(ocupado) return false;
+  ocupado = true; document.body.style.cursor='progress'; toast('Guardando…');
+  try{
+    const res = await apiPost(action, data);
+    if(!res.ok){ toast('⚠️ ' + res.error); await cargar(true); return false; }
+    aplicar(res); toast(typeof okMsg==='function' ? okMsg(res) : okMsg); return true;
+  }catch(e){ toast('Error de conexión, no se ha guardado'); return false; }
+  finally{ ocupado = false; document.body.style.cursor=''; }
+}
+
+const EMOJIS = [[/presenta|proyect|pizarra/,'📽️'],[/segur|\bepi\b|protecc/,'🦺'],[/viaje|maleta/,'🧳'],[/laborat/,'🧪'],[/herramient|bricol|taladr|sierra/,'🛠️'],[/cocin|menaje/,'🍳'],[/inform|ordenad|port[aá]til|monitor|pantalla|teclado/,'💻'],[/electr|tecno|cable/,'🔌'],[/oficina|silla|mesa|armario|estanter/,'🪑'],
+  [/jard|planta|huert/,'🌱'],[/deport|bici|camp|outdoor|excurs/,'🏕️'],[/fiesta|evento|m[uú]sica|sonido|altavoz/,'🎉'],
+  [/foto|c[aá]mara|v[ií]deo/,'📷'],[/juego|ocio/,'🎲'],[/costura|textil|ropa/,'🧵'],[/libro|papel/,'📚'],[/limpi/,'🧽'],[/mueble|hogar|casa/,'🛋️']];
+const emoji = c => { const t=(c||'').toLowerCase(); const m=EMOJIS.find(([r])=>r.test(t)); return m?m[1]:'📦'; };
+const diasEntre = (a,b) => Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00'))/86400000);
+const penal = () => Number(reglas.penalizacion || 2);
+const sancionActiva = u => !!(u && u.sancionHasta && u.sancionHasta >= hoyLocal());
+const libres = it => it.unidades - it.prestadas - (it.reservadas||0);
+const norm = s => String(s||'').trim().toLowerCase();
+const nombreObj = id => (db.items.find(i=>i.id===id)||{nombre:'(objeto eliminado)'}).nombre;
+
+const ICON = {
+  box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  stack:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>'
+};
+
+/* descripción larga con «Ver más» (se recuerda qué está abierto al refrescar) */
+const abiertas = new Set();
+function descMas(t, cls, key){
+  if(!t) return '';
+  if(String(t).length <= 110) return `<div class="${cls}">${esc(t)}</div>`;
+  const ab = abiertas.has(key);
+  return `<div class="${cls} clamp${ab?' abierta':''}">${esc(t)}</div><button type="button" class="mas" data-k="${esc(key)}" aria-expanded="${ab}" onclick="verMas(this)">${ab?'Ver menos':'Ver más'}</button>`;
+}
+function verMas(b){
+  const ab = b.previousElementSibling.classList.toggle('abierta');
+  ab ? abiertas.add(b.dataset.k) : abiertas.delete(b.dataset.k);
+  b.textContent = ab ? 'Ver menos' : 'Ver más'; b.setAttribute('aria-expanded', ab);
+}
+
+function tarjeta(i, n, animar){
+  const l = libres(i), rep = i.estado==='Necesita reparación';
+  const cls = (l<=0||rep)?'none':(l<i.unidades?'partial':'ok');
+  const txt = rep?'En reparación':(l<=0?(i.reservadas?'Reservado':'Sin unidades libres'):`${l} de ${i.unidades} disponibles`);
+  return `<div class="item">
+    ${i.foto ? `<div class="ph"><img src="${esc(i.foto)}" alt="${esc(i.nombre)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('rota');this.remove()"><span class="badge ${cls}">${txt}</span></div>`
+             : `<div class="top"><span class="emoji">${emoji(i.categoria)}</span><span class="badge ${cls}">${txt}</span></div>`}
+    <div class="body">
+      <div class="tagrow"><span class="code">${esc(i.codigo)}</span><span class="days">${i.dias} días</span></div>
+      <h3>${esc(i.nombre)}</h3>
+      <div class="meta">${emoji(i.categoria)} ${esc(i.categoria)}, ${esc(String(i.estado).toLowerCase())}${staff&&i.ubicacion?'<br>📍 '+esc(i.ubicacion):''}</div>
+      ${descMas(i.descripcion, 'desc', 'o'+i.id)}
+      ${staff?`<div class="actions acts2">
+        <button class="btn small" onclick="abrirPrestamo('${esc(i.id)}')" ${l<=0||rep?'disabled':''}>Prestar</button>
+        ${i.prestadas>0?`<button class="btn lime small" onclick="devolverObjeto('${esc(i.id)}')">Devolver</button>`:''}
+      </div>
+      <div class="sublinks">
+        <button type="button" class="sublink" onclick="editar('${esc(i.id)}')">Editar</button>
+        <button type="button" class="sublink del" onclick="borrar('${esc(i.id)}')">Eliminar</button>
+      </div>`:`<div class="actions"><button class="btn lime small" onclick="abrirReserva('${esc(i.id)}')" ${l<=0||rep?'disabled':''}>${l<=0||rep?'No disponible':'Reservar'}</button></div>`}
+    </div></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll('.staff').forEach(el=>el.classList.toggle('hidden', !staff));
+  document.querySelectorAll('.staffOff').forEach(el=>el.classList.toggle('hidden', staff));
+  $('#loginLbl').textContent = staff ? 'Salir del modo personal' : 'Acceso del personal';
+  $('#mLogin').textContent = staff ? '🔓' : '🔑';
+  if(!staff){
+    const visible = document.querySelector('main > section:not(.hidden)');
+    if(visible && !['tab-resumen','tab-catalogo','tab-bolsa','tab-taller'].includes(visible.id)) irA('resumen');
+  }
+
+  const hoy = hoyLocal();
+  const totalU = db.items.reduce((a,i)=>a+i.unidades,0);
+  const enPrestamo = db.items.reduce((a,i)=>a+i.prestadas,0);
+  const objLibres = db.items.filter(i=>libres(i)>0 && i.estado!=='Necesita reparación').length;
+  const activos = db.prestamos.filter(p=>!p.devuelto);
+  const retras = activos.filter(p=>p.devolucion < hoy).length;
+  const cats = [...new Set(db.items.map(i=>i.categoria))].sort();
+  const resAct = db.reservas.filter(r=>r.estado==='pendiente'||r.estado==='confirmada');
+  const resPend = resAct.length;
+  const resHoy = resAct.filter(r=>r.recogida===hoy);
+
+  const stat = (ic, deco, lbl, val, sub) => `<div class="stat"><b>${val}</b><span>${lbl}</span></div>`;
+  const statsHtml =
+    stat('box','','objetos listos para reservar', objLibres) +
+    stat('swap','','préstamos en curso', enPrestamo) +
+    (staff ? stat('clock','','devoluciones vencidas', retras) : stat('stack','','unidades para compartir', totalU)) +
+    (staff ? stat('stack','','reservas pendientes', resPend) : stat('stack','','categorías', cats.length));
+  if(statsHtml !== render._stats){ render._stats = statsHtml; $('#stats').innerHTML = statsHtml; }
+
+  const sel = $('#fCat').value;
+  $('#fCat').innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
+  $('#catList').innerHTML = cats.map(c=>`<option value="${esc(c)}">`).join('');
+
+  // escaparate de la portada: primero lo disponible
+  const dest = [...db.items].sort((a,b)=>(libres(b)>0)-(libres(a)>0) || (b.alta||'').localeCompare(a.alta||'')).slice(0,4);
+  const firmaD = dest.map(i=>i.id+libres(i)).join(','); const animD = firmaD !== render._firmaD; render._firmaD = firmaD;
+  $('#destacados').innerHTML = dest.length ? dest.map((i,n)=>tarjeta(i,n,animD)).join('')
+    : '<div class="empty full">La biblioteca aún está vacía… ¡pronto habrá cosas! ✨</div>';
+
+  const q = $('#q').value.toLowerCase().trim(), fc = $('#fCat').value, fd = $('#fDisp').value;
+  const lista = db.items.filter(i=>{
+    const txt = (i.nombre+' '+i.codigo+' '+(i.descripcion||'')).toLowerCase();
+    if(q && !txt.includes(q)) return false;
+    if(fc && i.categoria!==fc) return false;
+    if(fd==='disp' && libres(i)<=0) return false;
+    if(fd==='agotado' && libres(i)>0) return false;
+    return true;
+  }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  const firma = lista.map(i=>i.id).join(',');
+  const animar = firma !== render._firma; render._firma = firma;
+  $('#items').innerHTML = lista.length ? lista.map((i,n)=>tarjeta(i,n,animar)).join('')
+    : `<div class="empty full">${db.items.length?'Nada por aquí 🤷 Prueba con otra búsqueda.':'La biblioteca aún está vacía… ¡pronto habrá cosas! ✨'}</div>`;
+
+  renderBolsa();
+  renderTaller();
+  if(!staff) return;
+
+  $('#loans').innerHTML = activos.length ? activos.sort((a,b)=>a.devolucion.localeCompare(b.devolucion)).map(p=>`
+    <tr class="${p.devolucion<hoy?'overdue':''}">
+      <td>${esc(nombreObj(p.itemId))}</td><td>${esc(p.persona)}</td>
+      <td>${esc(p.contacto)}${p.telefono?'<br>'+esc(p.telefono):''}</td>
+      <td>${fmt(p.salida)}</td>
+      <td>${fmt(p.devolucion)}${p.devolucion<hoy?` <span class="badge none">${diasEntre(p.devolucion,hoy)} días tarde</span><br><span class="meta">Si lo devuelve hoy: ${diasEntre(p.devolucion,hoy)*penal()} días sin reservar</span>`:''}</td>
+      <td style="white-space:nowrap"><button class="btn small" onclick="devolver('${esc(p.id)}')">Devuelto</button>
+          <button class="btn sec small" onclick="prorrogar('${esc(p.id)}')">+7 días</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="empty">No hay préstamos activos.</td></tr>';
+
+  $('#resBadge').textContent = resPend; $('#resBadge').classList.toggle('hidden', !resPend);
+  $('#hoyBox').classList.toggle('hidden', !resHoy.length);
+  $('#hoyTxt').textContent = resHoy.length===1 ? '📅 Hoy viene 1 persona a recoger una reserva' : `📅 Hoy vienen ${resHoy.length} personas a recoger reservas`;
+  $('#hoySub').textContent = resHoy.map(r=>`${r.nombre} · ${nombreObj(r.itemId)}`).join('  ·  ');
+  renderReservas(); renderUsuarios();
+  $('#userList').innerHTML = db.usuarios.map(u=>`<option value="${esc(u.contacto)}">${esc(u.nombre)}</option>`).join('');
+
+  const hist = db.prestamos.filter(p=>p.devuelto).sort((a,b)=>b.devuelto.localeCompare(a.devuelto));
+  $('#history').innerHTML = hist.length ? hist.map(p=>`
+    <tr><td>${esc(nombreObj(p.itemId))}</td><td>${esc(p.persona)}</td><td>${fmt(p.salida)}</td><td>${fmt(p.devuelto)}</td><td>${Number(p.retraso)>0?`<span class="badge none">${p.retraso} días tarde</span>`:'<span class="pill p-activo">A tiempo</span>'}</td><td>${esc(p.notas||'')}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">Sin historial todavía.</td></tr>';
+}
+
+function renderReservas(){
+  const hoy = hoyLocal(), q = norm($('#rq').value), f = $('#rFiltro').value;
+  const orden = {pendiente:0,confirmada:1,recogida:2,caducada:3,cancelada:4};
+  const lista = db.reservas.filter(r=>{
+    const act = r.estado==='pendiente'||r.estado==='confirmada';
+    if(f==='activas' && !act) return false;
+    if(f==='hoy' && !(act && r.recogida===hoy)) return false;
+    if(q && !norm(r.nombre+' '+r.contacto+' '+nombreObj(r.itemId)).includes(q)) return false;
+    return true;
+  }).sort((a,b)=> f==='todas' ? (b.creada||'').localeCompare(a.creada||'') : (a.recogida.localeCompare(b.recogida) || orden[a.estado]-orden[b.estado]));
+  $('#resTabla').innerHTML = lista.length ? lista.map(r=>{
+    const act = r.estado==='pendiente'||r.estado==='confirmada';
+    return `<tr class="${act && r.recogida<hoy?'overdue':''}">
+      <td>${fmt(r.recogida)}${r.recogida===hoy&&act?' <span class="pill p-recogida">Hoy</span>':''}</td>
+      <td>${esc(nombreObj(r.itemId))}</td>
+      <td><b>${esc(r.nombre)}</b><br><span class="meta">${esc(r.contacto)}${r.telefono?' · '+esc(r.telefono):''}</span></td>
+      <td><span class="pill p-${esc(r.estado)}">${esc(r.estado)}</span></td>
+      <td class="meta">${esc(r.notas||'')}</td>
+      <td>${act?`<div class="rowacts">
+        <button class="btn lime small" onclick="entregarReserva('${esc(r.id)}')">Entregar</button>
+        ${r.estado==='pendiente'?`<button class="btn sec small" onclick="accion('confirmRes',{id:'${esc(r.id)}'},'Reserva confirmada')">Confirmar</button>`:''}
+        <button class="btn danger small" onclick="cancelarReserva('${esc(r.id)}')">Cancelar</button></div>`:''}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">No hay reservas aquí.</td></tr>';
+}
+
+function statsUsuario(u){
+  const c = norm(u.contacto), hoy = hoyLocal();
+  const ps = db.prestamos.filter(p=>norm(p.contacto)===c);
+  const act = ps.filter(p=>!p.devuelto);
+  return { total: ps.length, activos: act.length, retraso: act.filter(p=>p.devolucion<hoy).length, ps };
+}
+function renderUsuarios(){
+  const q = norm($('#uq').value), f = $('#uFiltro').value;
+  const lista = db.usuarios.map(u=>({u, s:statsUsuario(u)})).filter(({u,s})=>{
+    if(q && !norm(u.nombre+' '+u.contacto+' '+u.telefono).includes(q)) return false;
+    if(f==='activos' && !s.activos) return false;
+    if(f==='retraso' && !s.retraso) return false;
+    if(f==='bloqueado' && u.estado!=='bloqueado') return false;
+    if(f==='sancion' && !sancionActiva(u)) return false;
+    return true;
+  }).sort((a,b)=>a.u.nombre.localeCompare(b.u.nombre));
+  $('#userTabla').innerHTML = lista.length ? lista.map(({u,s})=>`<tr>
+    <td><button class="linkname" onclick="abrirUsuario('${esc(u.id)}')">${esc(u.nombre)}</button></td>
+    <td>${esc(u.contacto)}${u.telefono?'<br><span class="meta">'+esc(u.telefono)+'</span>':''}</td>
+    <td>${esc(u.tipo||'—')}</td><td>${s.total}</td>
+    <td>${s.activos}${s.retraso?` <span class="badge none">${s.retraso} con retraso</span>`:''}</td>
+    <td><span class="pill p-${u.estado==='bloqueado'?'bloqueado':'activo'}">${u.estado==='bloqueado'?'bloqueado':'activo'}</span>${sancionActiva(u)?`<br><span class="pill p-bloqueado" style="margin-top:4px">Sin reservas hasta el ${fmt(u.sancionHasta)}</span>`:''}${Number(u.retrasos)>0?`<br><span class="meta">${u.retrasos} devolución${u.retrasos>1?'es':''} tarde</span>`:''}</td>
+    <td><div class="rowacts">${sancionActiva(u)?`<button class="btn sec small" onclick="quitarSancion('${esc(u.id)}')">Quitar penalización</button>`:''}
+      <button class="btn sec small" onclick="bloquear('${esc(u.id)}')">${u.estado==='bloqueado'?'Desbloquear':'Bloquear'}</button>
+      <button class="btn danger small" onclick="borrarUsuario('${esc(u.id)}')">Eliminar</button></div></td></tr>`).join('')
+    : `<tr><td colspan="7" class="empty">${db.usuarios.length?'Nadie coincide con la búsqueda.':'Aún no hay usuarios: se crearán al registrar el primer préstamo.'}</td></tr>`;
+}
+
+function contar(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.stat b').forEach(el=>{
+    const fin = Number(el.textContent); if(!fin) return;
+    const t0 = performance.now();
+    const paso = t => { const k = Math.min(1,(t-t0)/800); el.textContent = Math.round(fin*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  });
+}
+
+/* ---------- navegación y acceso ---------- */
+const TITULOS = {taller:'Pedir cita',bolsa:'Material no retornable',resumen:'Resumen',catalogo:'Objetos retornables',prestamos:'Préstamos',reservas:'Reservas',usuarios:'Usuarios',nuevo:'Añadir objeto',historial:'Historial',datos:'Informes'};
+function irA(tab){
+  document.querySelectorAll('.nav[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+tab));
+  $('#crumb').textContent = TITULOS[tab] || '';
+  $('#crumbSec').textContent = tab==='bolsa' ? 'Bolsa de material' : tab==='taller' ? 'Taller' : 'Biblioteca de las cosas';
+  document.body.classList.toggle('zona-bolsa', tab==='bolsa');
+  document.body.classList.toggle('zona-taller', tab==='taller');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function nuevoPrestamo(){ $('#fDisp').value='disp'; render(); irA('catalogo'); toast('Elige un objeto y pulsa «Prestar»'); }
+document.querySelectorAll('.nav[data-tab]').forEach(b=>b.onclick=()=>irA(b.dataset.tab));
+['#q','#fCat','#fDisp'].forEach(s=>$(s).addEventListener('input', render));
+['#mq','#mCat','#mSit'].forEach(s=>$(s).addEventListener('input', renderBolsa));
+['#rq','#rFiltro'].forEach(s=>$(s).addEventListener('input', renderReservas));
+['#uq','#uFiltro'].forEach(s=>$(s).addEventListener('input', renderUsuarios));
+$('#refresh').onclick = ()=>{ cargar(); toast('Actualizando…'); };
+
+async function acceso(){
+  if(staff){ setClave(null); staff=false; irA('resumen'); await cargar(); toast('Has salido del modo personal'); return; }
+  const c = prompt('Clave del personal del CircuLab:');
+  if(!c) return;
+  setClave(c);
+  try{
+    const res = await apiPost('list');
+    if(res.ok){ aplicar(res); toast('Acceso de personal activado'); }
+    else { setClave(null); toast('⚠️ ' + res.error); }
+  }catch(e){ setClave(null); toast('No se pudo conectar'); }
+}
+$('#loginBtn').onclick = acceso;
+$('#mLogin').onclick = acceso;
+if(matchMedia('(max-width: 900px)').matches) $('#mLogin').style.display='';
+
+/* ---------- objetos ---------- */
+function limpiarForm(){ $('#itemForm').reset(); $('#iId').value=''; $('#formTitle').textContent='Añadir objeto'; fotoEstado = {data:null, quitar:false, actual:''}; pintarFoto(); }
+
+/* ---------- foto del objeto ---------- */
+let fotoEstado = {data:null, quitar:false, actual:''};
+function pintarFoto(){
+  const src = fotoEstado.data || (!fotoEstado.quitar && ($('#iFotoUrl').value.trim() || fotoEstado.actual));
+  $('#fotoPrev').innerHTML = src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Sin foto';
+  $('#quitarFoto').classList.toggle('hidden', !src);
+}
+// Reduce la foto a 1000 px como máximo y la pasa a JPG para que suba rápido
+function reducirFoto(file){
+  return new Promise((ok, ko)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const k = Math.min(1, 1000/Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .82));
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); ko(new Error('imagen')); };
+    img.src = url;
+  });
+}
+$('#iFoto').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{ fotoEstado.data = await reducirFoto(f); fotoEstado.quitar = false; $('#iFotoUrl').value=''; pintarFoto(); }
+  catch(err){ toast('No se ha podido leer la imagen'); }
+  e.target.value = '';
+});
+$('#iFotoUrl').addEventListener('input', ()=>{ fotoEstado.data = null; fotoEstado.quitar = false; pintarFoto(); });
+$('#quitarFoto').onclick = ()=>{ fotoEstado = {data:null, quitar:true, actual:fotoEstado.actual}; $('#iFotoUrl').value=''; pintarFoto(); };
+$('#cancelEdit').onclick = limpiarForm;
+
+$('#itemForm').onsubmit = async e => {
+  e.preventDefault();
+  const id = $('#iId').value;
+  const ok = await accion('saveItem', {
+    id, nombre: $('#iNombre').value.trim(), codigo: $('#iCodigo').value.trim(),
+    categoria: $('#iCat').value.trim(), unidades: $('#iUnidades').value, estado: $('#iEstado').value,
+    ubicacion: $('#iUbic').value.trim(), dias: $('#iDias').value,
+    procedencia: $('#iProc').value.trim(), descripcion: $('#iDesc').value.trim(),
+    fotoData: fotoEstado.data || '', fotoUrl: $('#iFotoUrl').value.trim(), quitarFoto: fotoEstado.quitar
+  }, id ? 'Objeto actualizado' : 'Objeto añadido');
+  if(ok){ limpiarForm(); irA('catalogo'); }
+};
+
+function editar(id){
+  const i = db.items.find(x=>x.id===id); if(!i) return;
+  $('#iId').value=i.id; $('#iNombre').value=i.nombre; $('#iCodigo').value=i.codigo; $('#iCat').value=i.categoria;
+  $('#iUnidades').value=i.unidades; $('#iEstado').value=i.estado; $('#iUbic').value=i.ubicacion||'';
+  $('#iDias').value=i.dias; $('#iProc').value=i.procedencia||''; $('#iDesc').value=i.descripcion||'';
+  fotoEstado = {data:null, quitar:false, actual:i.foto||''}; $('#iFotoUrl').value=''; pintarFoto();
+  $('#formTitle').textContent='Editar objeto'; irA('nuevo');
+}
+function borrar(id){
+  if(!confirm('¿Eliminar «'+nombreObj(id)+'» del inventario?')) return;
+  accion('deleteItem', {id}, 'Objeto eliminado');
+}
+
+/* ---------- préstamos ---------- */
+let prestandoId = null;
+function verPrivacidad(){ $('#privDlg').showModal(); }
+function abrirPrestamo(id){
+  const i = db.items.find(x=>x.id===id); prestandoId = id;
+  $('#loanForm').reset(); $('#lReserva').value = '';
+  $('#loanItemName').textContent = `${i.nombre} (${i.codigo}) · máximo ${i.dias} días`;
+  $('#lSalida').value = hoyLocal(); $('#lDevol').value = sumarDias(hoyLocal(), i.dias);
+  ajustarPrivPrestamo();
+  $('#loanDlg').showModal();
+}
+// Si la persona ya aceptó (ficha con consentimiento o reserva hecha por ella), no se vuelve a pedir
+function ajustarPrivPrestamo(){
+  const u = db.usuarios.find(x=>norm(x.contacto)===norm($('#lContacto').value));
+  const ya = (u && u.consentimiento) || !!$('#lReserva').value;
+  $('#lPrivBox').classList.toggle('hidden', ya);
+  $('#lPriv').required = !ya;
+}
+function entregarReserva(id){
+  const r = db.reservas.find(x=>x.id===id); if(!r) return;
+  const i = db.items.find(x=>x.id===r.itemId);
+  if(!i){ toast('El objeto de esta reserva ya no existe'); return; }
+  abrirPrestamo(i.id);
+  $('#lReserva').value = r.id; $('#lNombre').value = r.nombre; $('#lContacto').value = r.contacto; $('#lTel').value = r.telefono||'';
+  $('#lNotas').value = r.notas||'';
+  ajustarPrivPrestamo();
+  $('#loanItemName').textContent += ' · entrega de reserva';
+}
+$('#lContacto').addEventListener('input', ()=>{
+  const u = db.usuarios.find(x=>norm(x.contacto)===norm($('#lContacto').value));
+  if(u){ $('#lNombre').value = u.nombre; if(u.telefono) $('#lTel').value = u.telefono;
+    if(u.estado==='bloqueado') toast('⚠️ '+u.nombre+' está bloqueado/a'); }
+  ajustarPrivPrestamo();
+});
+$('#lSalida').addEventListener('change', ()=>{
+  const i = db.items.find(x=>x.id===prestandoId); if(i) $('#lDevol').value = sumarDias($('#lSalida').value, i.dias);
+});
+$('#loanDlg').addEventListener('close', ()=>{
+  if($('#loanDlg').returnValue!=='ok' || !prestandoId) return;
+  const data = { itemId: prestandoId, persona: $('#lNombre').value.trim(), contacto: $('#lContacto').value.trim(),
+    telefono: $('#lTel').value.trim(), salida: $('#lSalida').value, devolucion: $('#lDevol').value, notas: $('#lNotas').value.trim(),
+    reservaId: $('#lReserva').value, consentimiento: $('#lPriv').checked };
+  prestandoId = null;
+  accion('addLoan', data, res => {
+    const r = res.resultado || {};
+    setTimeout(()=>{
+      $('#infoTitle').textContent = data.reservaId ? 'Reserva entregada' : 'Préstamo registrado';
+      $('#infoBody').innerHTML = `<p><b>${esc(r.objeto||'')}</b> para ${esc(r.persona||'')}.</p>
+        <div class="devolbox big"><b>Devolver como tarde el ${fmt(r.devolucion)}</b>
+        <span>Enséñaselo a la persona para que le haga una foto. Si lo devuelve tarde, no podrá reservar durante ${penal()} días por cada día de retraso.</span></div>`;
+      $('#infoDlg').showModal();
+    }, 250);
+    return data.reservaId ? 'Reserva entregada' : 'Préstamo registrado';
+  });
+});
+function devolver(id){
+  const p = db.prestamos.find(x=>x.id===id);
+  const nota = prompt('Notas sobre la devolución (estado, incidencias). Opcional:', p.notas||'');
+  if(nota===null) return;
+  accion('returnLoan', {id, notas: nota}, res => {
+    const r = res.resultado || {};
+    return r.retraso ? `Devuelto con ${r.retraso} día${r.retraso>1?'s':''} de retraso: sin reservas hasta el ${fmt(r.sancionHasta)}` : 'Devolución registrada a tiempo';
+  });
+}
+// Botón «Devolver» en la tarjeta del objeto (modo personal)
+function devolverObjeto(itemId){
+  const act = db.prestamos.filter(p => p.itemId===itemId && !p.devuelto).sort((a,b)=>a.devolucion.localeCompare(b.devolucion));
+  if(!act.length){ toast('Este objeto no tiene préstamos activos'); return; }
+  if(act.length===1){ devolver(act[0].id); return; }
+  irA('prestamos'); toast(`Hay ${act.length} unidades prestadas: elige cuál se devuelve`);
+}
+function prorrogar(id){ accion('extendLoan', {id, dias:7}, 'Préstamo ampliado 7 días'); }
+
+function cancelarReserva(id){
+  if(!confirm('¿Cancelar esta reserva? La unidad volverá a estar disponible.')) return;
+  accion('cancelRes', {id}, 'Reserva cancelada');
+}
+
+/* ---------- reservas públicas ---------- */
+let reservandoId = null;
+function proximoDia(){ let f = hoyLocal(); for(let k=0;k<8;k++){ if(reglas.diasRecogida.includes(new Date(f+'T12:00:00').getDay())) return f; f = sumarDias(f,1); } return hoyLocal(); }
+function abrirReserva(id){
+  const i = db.items.find(x=>x.id===id); if(!i) return; reservandoId = id;
+  $('#resForm').reset();
+  $('#resItemName').textContent = `${emoji(i.categoria)} ${i.nombre} · préstamo de hasta ${i.dias} días`;
+  $('#resFoto').classList.toggle('hidden', !i.foto); if(i.foto){ $('#resFoto').src = i.foto; $('#resFoto').alt = i.nombre; }
+  $('#rFecha').min = hoyLocal(); $('#rFecha').max = sumarDias(hoyLocal(), reglas.maxDias); $('#rFecha').value = proximoDia();
+  pintarDevolucion();
+  $('#resDlg').showModal();
+}
+$('#rFecha').addEventListener('change', ()=>{
+  const d = new Date($('#rFecha').value+'T12:00:00').getDay();
+  $('#rFecha').setCustomValidity(reglas.diasRecogida.includes(d) ? '' : 'El CircuLab abre de lunes a jueves');
+  pintarDevolucion();
+});
+function pintarDevolucion(){
+  const i = db.items.find(x=>x.id===reservandoId), f = $('#rFecha').value;
+  if(!i || !f){ $('#rDevol').innerHTML=''; return; }
+  $('#rDevol').innerHTML = `<b>Devuélvelo como tarde el ${fmt(sumarDias(f, i.dias))}</b>
+    <span>Son ${i.dias} días desde la recogida. Si lo devuelves tarde, no podrás reservar nada durante ${penal()} días por cada día de retraso.</span>`;
+}
+$('#resDlg').addEventListener('close', async ()=>{
+  if($('#resDlg').returnValue!=='ok' || !reservandoId) return;
+  const data = { itemId: reservandoId, nombre: $('#rNombre').value.trim(), contacto: $('#rContacto').value.trim(),
+    telefono: $('#rTel').value.trim(), recogida: $('#rFecha').value, notas: $('#rNotas').value.trim(),
+    privacidad: $('#rPriv').checked, web: $('#rWeb').value };
+  reservandoId = null; toast('Enviando reserva…');
+  try{
+    const res = await llamar('apiReservar', data);
+    if(!res.ok){ toast('⚠️ ' + res.error); return; }
+    if(res.items){ db.items = res.items; render(); }
+    $('#infoTitle').textContent = '¡Reservado! 🙌';
+    $('#infoBody').innerHTML = `<p>Te esperamos el <b>${fmt(res.recogida)}</b> en el CircuLab.</p>
+      <div class="devolbox"><b>Devuélvelo como tarde el ${fmt(res.devolucion)}</b>
+      <span>Si lo recoges otro día, la fecha se cuenta desde ese día (${res.dias} días). Cada día de retraso son ${penal()} días sin poder reservar.</span></div>`;
+    $('#infoDlg').showModal();
+  }catch(e){ toast('Error de conexión, inténtalo de nuevo'); }
+});
+
+/* ---------- usuarios ---------- */
+function abrirUsuario(id){
+  const u = id ? db.usuarios.find(x=>x.id===id) : null;
+  $('#userForm').reset();
+  $('#uId').value = u ? u.id : ''; $('#userTitle').textContent = u ? u.nombre : 'Nuevo usuario';
+  if(u){ $('#uNombre').value=u.nombre; $('#uContacto').value=u.contacto; $('#uTel').value=u.telefono||'';
+    $('#uTipo').value=u.tipo||''; $('#uEstado').value=u.estado==='bloqueado'?'bloqueado':'activo'; $('#uNotas').value=u.notas||''; }
+  const yaAcepto = !!(u && u.consentimiento);
+  $('#uPrivBox').classList.toggle('hidden', yaAcepto); $('#uPriv').required = !yaAcepto;
+  if(u){
+    const s = statsUsuario(u), hoy = hoyLocal();
+    const res = db.reservas.filter(r=>norm(r.contacto)===norm(u.contacto));
+    $('#uHist').innerHTML = `<b>Historial · ${s.total} préstamos${res.length?' · '+res.length+' reservas':''}</b>` +
+      (s.ps.length ? [...s.ps].sort((a,b)=>b.salida.localeCompare(a.salida)).map(p=>`<div>${esc(nombreObj(p.itemId))} · ${fmt(p.salida)} → ${
+        p.devuelto ? 'devuelto '+fmt(p.devuelto)+(Number(p.retraso)>0?` <span class="badge none">${p.retraso} días tarde</span>`:'') : (p.devolucion<hoy ? '<span class="badge none">vence '+fmt(p.devolucion)+'</span>' : 'hasta '+fmt(p.devolucion))}</div>`).join('')
+        : '<div class="meta">Todavía no ha pedido nada.</div>');
+    $('#uHist').classList.remove('hidden');
+  } else $('#uHist').classList.add('hidden');
+  $('#userDlg').showModal();
+}
+$('#userDlg').addEventListener('close', ()=>{
+  if($('#userDlg').returnValue!=='ok') return;
+  const id = $('#uId').value;
+  accion('saveUser', { id, nombre: $('#uNombre').value.trim(), contacto: $('#uContacto').value.trim(), telefono: $('#uTel').value.trim(),
+    tipo: $('#uTipo').value, estado: $('#uEstado').value, notas: $('#uNotas').value.trim(), consentimiento: $('#uPriv').checked }, id ? 'Usuario actualizado' : 'Usuario creado');
+});
+function quitarSancion(id){
+  const u = db.usuarios.find(x=>x.id===id); if(!u) return;
+  if(confirm('¿Quitar la penalización de '+u.nombre+'? Podrá volver a reservar desde hoy.')) accion('clearSancion', {id}, 'Penalización quitada');
+}
+function bloquear(id){
+  const u = db.usuarios.find(x=>x.id===id); if(!u) return;
+  const bloq = u.estado!=='bloqueado';
+  if(bloq && !confirm('¿Bloquear a '+u.nombre+'? No podrá reservar ni llevarse objetos.')) return;
+  accion('saveUser', Object.assign({}, u, {estado: bloq?'bloqueado':'activo'}), bloq ? 'Usuario bloqueado' : 'Usuario desbloqueado');
+}
+function borrarUsuario(id){
+  const u = db.usuarios.find(x=>x.id===id); if(!u) return;
+  if(!confirm('¿Eliminar la ficha de '+u.nombre+'? Su historial de préstamos se conserva.')) return;
+  accion('deleteUser', {id}, 'Usuario eliminado');
+}
+
+/* =================== BOLSA DE MATERIAL =================== */
+const TIPO_CORTO = {1:'Unidad UAB',2:'Inst. pública',3:'Entidad UAB s/ánimo lucro',4:'Entidad s/ánimo lucro',5:'Particular / empresa'};
+const bolsaR = () => (reglas.bolsa || {tipos:{1:'Unidad de gestión de la UAB',2:'Institución pública',3:'Entidad sin ánimo de lucro vinculada a la UAB',4:'Entidad sin ánimo de lucro no vinculada a la UAB',5:'Particular o empresa privada'},maxParticular:3,maxEntidad:5,diasRecogida:7,diasCaducidad:30,ronda:0,ultima:''});
+const nombreMat = id => (db.material.find(m=>m.id===id)||{nombre:'(material eliminado)'}).nombre;
+
+function tarjetaMat(m){
+  const sit = m.situacion || 'disponible';
+  const libre = sit==='disponible';
+  const pide = m.solicitudes ? `${m.solicitudes} solicitud${m.solicitudes>1?'es':''} en cola` : 'Sin solicitudes todavía';
+  let acts;
+  if(staff){
+    acts = (sit==='caducado' ? `<button class="btn lime small" onclick="accion('reviveMat',{id:'${esc(m.id)}'},'Material reactivado 30 días más')">Reactivar</button>` : '') +
+      `</div><div class="sublinks"><button type="button" class="sublink" onclick="abrirMaterial('${esc(m.id)}')">Editar</button>` +
+      (['disponible','caducado','agotado'].includes(sit) ? `<button type="button" class="sublink del" onclick="retirarMat('${esc(m.id)}')">Darle otra vida</button>` : '') +
+      (['retirado','entregado'].includes(sit) ? `<button type="button" class="sublink del" onclick="borrarMat('${esc(m.id)}')">Borrar</button>` : '');
+  } else acts = `<button class="btn lime small" onclick="abrirSolicitud('${esc(m.id)}')" ${libre?'':'disabled'}>Solicitar</button>`;
+  return `<div class="mat">
+    <div class="top"><span class="ic">${emoji(m.categoria+' '+m.nombre)}</span>${staff?`<span class="pill p-${esc(sit)}">${esc(sit)}</span>`:`<span class="pill p-disponible">${m.cantidad} ud${m.cantidad>1?'s':''}.</span>`}</div>
+    <h4>${esc(m.nombre)}</h4>
+    <div class="tagrow"><span class="code">${esc(m.codigo)}</span><span class="quedar">Para quedártelo</span></div>
+    <div class="meta">${esc(m.categoria)}, ${esc(String(m.estado).toLowerCase())}${staff?'<br>'+m.cantidad+' unidades':''}</div>
+    ${descMas(m.descripcion, 'mdesc', 'm'+m.id)}
+    ${m.ordenador?'<div class="meta">💻 Solo instituciones y entidades sin ánimo de lucro</div>':''}
+    <div class="meta">${pide}</div>
+    <div class="actions">${acts}</div></div>`;
+}
+
+function renderBolsa(){
+  const R = bolsaR();
+  $('#prioList').innerHTML = [1,2,3,4,5].map(n=>`<li><span>${n}</span>${esc(R.tipos[n])}</li>`).join('');
+  $('#rMaxP').textContent = R.maxParticular; $('#rMaxE').textContent = R.maxEntidad;
+  $('#rDias').textContent = R.diasRecogida; $('#rCad').textContent = R.diasCaducidad;
+  const disp = db.material.filter(m=>(m.situacion||'disponible')==='disponible');
+  $('#stripInfo').textContent = disp.length ? `Ahora hay ${disp.length} material${disp.length>1?'es':''} disponible${disp.length>1?'s':''}.` : '';
+
+  const dB = disp.slice().sort((a,b)=>(b.alta||'').localeCompare(a.alta||'')).slice(0,4);
+  $('#destacadosBolsa').innerHTML = dB.length ? dB.map(tarjetaMat).join('') : '<div class="empty full">Ahora mismo no hay material en la bolsa.</div>';
+
+  const cats = [...new Set(db.material.map(m=>m.categoria))].sort();
+  const sel = $('#mCat').value;
+  $('#mCat').innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
+  const q = norm($('#mq').value), fc = $('#mCat').value, fs = $('#mSit').value;
+  const lista = db.material.filter(m=>{
+    const sit = m.situacion||'disponible';
+    if(staff){
+      if(fs==='activo' && !['disponible','adjudicado','agotado'].includes(sit)) return false;
+      if(fs==='caducado' && sit!=='caducado') return false;
+    }
+    if(fc && m.categoria!==fc) return false;
+    if(q && !norm(m.nombre+' '+m.codigo+' '+m.descripcion+' '+m.categoria).includes(q)) return false;
+    return true;
+  }).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  $('#mats').innerHTML = lista.length ? lista.map(tarjetaMat).join('')
+    : `<div class="empty full">${db.material.length?'Nada coincide con la búsqueda.':'Ahora mismo no hay material en la bolsa. ¡Vuelve pronto! ♻️'}</div>`;
+
+  if(!staff){ $('#bolsaBadge').classList.add('hidden'); return; }
+  const sols = db.solicitudes;
+  const pend = sols.filter(x=>x.estado==='pendiente')
+    .sort((a,b)=> nombreMat(a.materialId).localeCompare(nombreMat(b.materialId)) || (a.posicion-b.posicion));
+  $('#bolsaBadge').textContent = pend.length; $('#bolsaBadge').classList.toggle('hidden', !pend.length);
+  $('#adjInfo').textContent = `${pend.length} solicitud${pend.length===1?'':'es'} pendiente${pend.length===1?'':'s'}` +
+    (R.ronda ? ` · última adjudicación: nº ${R.ronda}${R.ultima?' el '+fmt(R.ultima):''}` : ' · todavía no se ha hecho ninguna adjudicación');
+  $('#adjBtn').disabled = !pend.length;
+  $('#rankTabla').innerHTML = pend.length ? pend.map(x=>`<tr>
+      <td>${esc(nombreMat(x.materialId))}</td>
+      <td class="rank">${x.posicion}º</td>
+      <td><b>${esc(x.nombre)}</b>${x.entidad?'<br>'+esc(x.entidad):''}<br><span class="meta">${esc(x.contacto)}</span>${x.motivo?'<br><span class="meta">“'+esc(x.motivo)+'”</span>':''}</td>
+      <td><span class="pill t${x.tipo}b">${x.tipo} · ${esc(TIPO_CORTO[x.tipo]||'')}</span></td>
+      <td class="meta">${x.beneficiadoReciente?'⬇️ Recibió material en las 2 últimas':'✅ Sin material reciente'}</td>
+      <td>${fmt(x.creada.slice(0,10))}<br><span class="meta">${esc(x.creada.slice(11,16))}</span></td>
+      <td>${x.unidades}</td>
+      <td><button class="btn danger small" onclick="cancelarSol('${esc(x.id)}')">Cancelar</button></td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">No hay solicitudes esperando adjudicación.</td></tr>';
+
+  const hoy = hoyLocal();
+  const adj = sols.filter(x=>x.estado==='adjudicada').sort((a,b)=>a.limite.localeCompare(b.limite));
+  const siguientes = db.material.filter(m=>m.cantidad>0 && sols.some(x=>x.materialId===m.id && x.estado==='no_adjudicada'));
+  $('#recogerTabla').innerHTML = (adj.length ? adj.map(x=>`<tr class="${x.limite<hoy?'overdue':''}">
+      <td><b>${esc(x.codigo)}</b></td><td>${esc(nombreMat(x.materialId))}</td>
+      <td><b>${esc(x.nombre)}</b>${x.entidad?'<br>'+esc(x.entidad):''}<br><span class="meta">${esc(x.contacto)}</span>${x.tipo==1?'<br><span class="meta">🏛️ Pedir acreditación firmada</span>':''}</td>
+      <td>${x.unidades}</td>
+      <td>${fmt(x.limite)}${x.limite<hoy?' <span class="badge none">Plazo vencido</span>':''}</td>
+      <td><div class="rowacts"><button class="btn lime small" onclick="accion('pickupSol',{id:'${esc(x.id)}'},'Entrega registrada ✨')">Recogido</button>
+        <button class="btn sec small" onclick="noRecogido('${esc(x.id)}')">No recogido</button></div></td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">Nada pendiente de recoger.</td></tr>') +
+    siguientes.map(m=>`<tr><td colspan="5">♻️ <b>${esc(m.nombre)}</b> tiene ${m.cantidad} ud. libre(s) y solicitantes que se quedaron fuera.</td>
+      <td><button class="btn sec small" onclick="accion('nextSol',{materialId:'${esc(m.id)}'},'Adjudicado al siguiente solicitante')">Dar al siguiente</button></td></tr>`).join('');
+}
+
+function ejecutarAdjudicacion(){
+  const n = db.solicitudes.filter(x=>x.estado==='pendiente').length;
+  if(!confirm(`Se van a adjudicar ${n} solicitud(es) según el orden de prioridad. Después hay que avisar por email a cada persona. ¿Continuar?`)) return;
+  accion('adjudicar', {}, res => {
+    const r = res.resultado || {};
+    setTimeout(()=>{
+      $('#infoTitle').textContent = `Adjudicación nº ${r.ronda} hecha ✅`;
+      $('#infoBody').innerHTML = `<p><b>${r.adjudicadas}</b> solicitud(es) adjudicadas y <b>${r.sinMaterial}</b> sin material.</p>
+        <p class="meta">Avisa por email a las personas adjudicadas: tienen <b>${bolsaR().diasRecogida} días</b> para recoger con identificación y firmar el documento de entrega. Las listas están en «Pendiente de recoger».</p>`;
+      $('#infoDlg').showModal();
+    }, 300);
+    return 'Adjudicación hecha';
+  });
+}
+function noRecogido(id){
+  if(!confirm('¿Marcar como no recogido? Las unidades vuelven a la bolsa y podrás dárselas al siguiente solicitante.')) return;
+  accion('missSol', {id}, 'Marcado como no recogido');
+}
+function cancelarSol(id){ if(confirm('¿Cancelar esta solicitud?')) accion('cancelSol', {id}, 'Solicitud cancelada'); }
+function retirarMat(id){ if(confirm('¿Sacar este material de la bolsa para darle otra vida (reciclaje o reutilización en el CircuLab)?')) accion('retireMat', {id}, 'Material retirado de la bolsa para darle otra vida'); }
+function borrarMat(id){ if(confirm('¿Borrar este material de la lista? Las solicitudes antiguas se conservan.')) accion('deleteMat', {id}, 'Material borrado'); }
+
+/* material: alta y edición (personal) */
+function abrirMaterial(id){
+  const m = id ? db.material.find(x=>x.id===id) : null;
+  $('#matForm').reset(); $('#mId').value = m ? m.id : '';
+  $('#matTitle').textContent = m ? 'Editar material' : 'Añadir material a la bolsa';
+  if(m){ $('#mNombre').value=m.nombre; $('#mCatIn').value=m.categoria; $('#mCant').value=m.cantidad; $('#mEstado').value=m.estado; $('#mCodigo').value=m.codigo; $('#mDesc').value=m.descripcion||''; }
+  $('#matDlg').showModal();
+}
+$('#matDlg').addEventListener('close', ()=>{
+  if($('#matDlg').returnValue!=='ok') return;
+  const id = $('#mId').value;
+  accion('saveMat', { id, nombre:$('#mNombre').value.trim(), categoria:$('#mCatIn').value.trim(), cantidad:$('#mCant').value,
+    estado:$('#mEstado').value, codigo:$('#mCodigo').value.trim(), descripcion:$('#mDesc').value.trim() }, id ? 'Material actualizado' : 'Material añadido a la bolsa');
+});
+
+/* solicitud pública */
+let solicitandoId = null;
+function abrirSolicitud(id){
+  const m = db.material.find(x=>x.id===id); if(!m) return; solicitandoId = id;
+  const R = bolsaR();
+  $('#solForm').reset();
+  $('#sTipo').innerHTML = '<option value="">Elige una opción…</option>' + [1,2,3,4,5].map(n=>`<option value="${n}">${n}. ${esc(R.tipos[n])}</option>`).join('');
+  $('#solItemName').textContent = `${emoji(m.categoria+' '+m.nombre)} ${m.nombre} · ${m.cantidad} ud(s). · ${m.estado}`;
+  $('#sUds').max = m.cantidad;
+  ajustarTipo();
+  $('#solDlg').showModal();
+}
+function ajustarTipo(){
+  const R = bolsaR(), t = parseInt($('#sTipo').value,10);
+  const m = db.material.find(x=>x.id===solicitandoId) || {};
+  $('#sEntidadBox').classList.toggle('hidden', !t);
+  $('#sEntidad').required = !!t && t<=4;
+  $('#sEntidadLbl').textContent = t===5 ? 'Empresa (si lo pides para una empresa)' : (t===1 ? 'Departamento o unidad de la UAB *' : 'Nombre de la institución o entidad *');
+  $('#sAcredBox').classList.toggle('hidden', t!==1); $('#sAcred').required = t===1;
+  const tope = t===5 ? R.maxParticular : R.maxEntidad;
+  $('#sUds').max = Math.min(m.cantidad||1, t ? tope : 99);
+  $('#sTipoInfo').textContent = t ? `Prioridad ${t} de 5 · hasta ${tope} productos por adjudicación` : '';
+  const bloq = m.ordenador && (t===1 || t===5);
+  $('#sAviso').classList.toggle('hidden', !bloq);
+  $('#sAviso').textContent = bloq ? '💻 Los ordenadores solo se ceden a instituciones públicas y entidades sin ánimo de lucro.' : '';
+}
+$('#sTipo').addEventListener('change', ajustarTipo);
+$('#solDlg').addEventListener('close', async ()=>{
+  if($('#solDlg').returnValue!=='ok' || !solicitandoId) return;
+  const data = { materialId: solicitandoId, tipo: $('#sTipo').value, entidad: $('#sEntidad').value.trim(),
+    nombre: $('#sNombre').value.trim(), contacto: $('#sContacto').value.trim(), telefono: $('#sTel').value.trim(),
+    unidades: $('#sUds').value, motivo: $('#sMotivo').value.trim(), acreditacion: $('#sAcred').checked,
+    privacidad: $('#sPriv').checked, web: $('#sWeb').value };
+  solicitandoId = null; toast('Enviando solicitud…');
+  try{
+    const res = await llamar('apiSolicitarMaterial', data);
+    if(!res.ok){ toast('⚠️ ' + res.error); return; }
+    if(res.material){ db.material = res.material; render(); }
+    $('#infoTitle').textContent = '¡Solicitud enviada! 🙌';
+    $('#infoBody').innerHTML = `<p>Tu número es <b style="font-size:1.3rem">${esc(res.codigo||'')}</b>. Guárdalo: lo necesitarás para recoger el material.</p>
+      <p class="meta">Las solicitudes se adjudican por orden de prioridad. Si te lo adjudican, recibirás un email y tendrás <b>${bolsaR().diasRecogida} días</b> para recogerlo en la deixalleria con tu identificación.${data.tipo==='1'?' Recuerda traer la acreditación firmada por la dirección.':''}</p>`;
+    $('#infoDlg').showModal();
+  }catch(e){ toast('Error de conexión, inténtalo de nuevo'); }
+});
+
+/* =================== TALLER CON CITA PREVIA =================== */
+const tR = () => reglas.taller || {franjas:['09:30-11:30','11:30-13:30','15:00-17:00'],dias:[1,2,3,4],aforo:20,maxPersonas:6,antelacion:21,penalNoPresentado:7};
+const nombresMaq = ids => String(ids||'').split('|').filter(Boolean).map(id => (db.maquinas.find(m=>m.id===id)||{nombre:'(máquina borrada)'}).nombre);
+const ahoraHM = () => { const d = new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const franjaTxt = f => f.replace('-', '–');
+const fechaLarga = f => new Date(f+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+function libresTaller(fecha, franja){
+  const o = db.ocupacionTaller[fecha+' '+franja] || {personas:0, maquinas:[]};
+  return { plazas: Math.max(0, tR().aforo - o.personas), maquinas: o.maquinas };
+}
+
+function renderTaller(){
+  const R = tR();
+  document.querySelectorAll('.tMaxP').forEach(e=>e.textContent=R.maxPersonas);
+  document.querySelectorAll('.tPenal').forEach(e=>e.textContent=R.penalNoPresentado);
+  document.querySelectorAll('.tAnt').forEach(e=>e.textContent=Math.round(R.antelacion/7));
+  // máquinas agrupadas por zona
+  const zonas = {};
+  db.maquinas.forEach(m => (zonas[m.zona] = zonas[m.zona] || []).push(m));
+  $('#maqList').innerHTML = Object.keys(zonas).map(z => `<div class="maqzona"><h4>${esc(z)}</h4><ul>${zonas[z].map(m =>
+    `<li class="${m.estado!=='disponible'?'off':''}" title="${esc(m.descripcion||'')}">${esc(m.nombre)}${m.formacion==='si'?' <span class="form">⚠️</span>':''}</li>`).join('')}</ul></div>`).join('')
+    || '<p class="meta">Todavía no hay máquinas en la lista.</p>';
+  // calendario de franjas
+  const hoy = hoyLocal(), ahora = ahoraHM();
+  let f = hoy, filas = '', semana = null, libresTotal = 0;
+  for(let k=0; k<=R.antelacion; k++, f = sumarDias(f,1)){
+    const d = new Date(f+'T12:00:00');
+    if(!R.dias.includes(d.getDay())) continue;
+    const sem = Math.floor((d - new Date(hoy+'T12:00:00'))/86400000 / 7);
+    const nueva = semana !== null && d.getDay() <= 1 && sem !== semana; semana = sem;
+    filas += `<div class="dia${nueva?' semana':''}"><div class="fecha">${f===hoy?'Hoy':fechaLarga(f).split(',')[0]}<small>${fmt(f)}</small></div>` +
+      R.franjas.map(fr => {
+        const pasada = f===hoy && fr.slice(6) <= ahora;
+        const l = libresTaller(f, fr); if(!pasada) libresTotal += l.plazas ? 1 : 0;
+        const txt = pasada ? 'Terminada' : (l.plazas ? (l.plazas===1 ? '1 plaza' : `${l.plazas} plazas`) : 'Completo');
+        return `<button class="slot${l.plazas?'':' lleno'}" ${pasada||!l.plazas?'disabled':''} onclick="abrirCita('${f}','${fr}')"><b>${franjaTxt(fr)}</b><span>${txt}</span></button>`;
+      }).join('') + '</div>';
+  }
+  $('#agenda').innerHTML = filas;
+  $('#tallerInfo').textContent = libresTotal ? `Hay ${libresTotal} franjas con sitio en las próximas semanas.` : '';
+
+  if(!staff){ $('#tallerBadge').classList.add('hidden'); return; }
+  const pend = db.citas.filter(c=>c.estado==='pendiente' && c.fecha>=hoy).length;
+  $('#tallerBadge').textContent = pend; $('#tallerBadge').classList.toggle('hidden', !pend);
+  const fil = $('#cFiltro').value, orden = (a,b)=> a.fecha.localeCompare(b.fecha) || a.franja.localeCompare(b.franja);
+  const lista = db.citas.filter(c => fil==='todas' ? true : fil==='pendientes' ? c.estado==='pendiente' && c.fecha>=hoy
+      : fil==='hoy' ? c.fecha===hoy : c.fecha>=hoy && (c.estado==='pendiente'||c.estado==='confirmada')).sort(orden);
+  if(fil==='todas') lista.reverse();
+  $('#citasTabla').innerHTML = lista.length ? lista.map(c => {
+    const act = c.estado==='pendiente'||c.estado==='confirmada';
+    const maqs = nombresMaq(c.maquinas);
+    const form = String(c.maquinas||'').split('|').some(id => (db.maquinas.find(m=>m.id===id)||{}).formacion==='si');
+    return `<tr><td><b>${fmt(c.fecha)}</b><br><span class="meta">${franjaTxt(c.franja)}</span></td><td>${esc(c.codigo)}</td>
+      <td><b>${esc(c.nombre)}</b><br><span class="meta">${esc(c.contacto)}${c.telefono?'<br>'+esc(c.telefono):''}<br>${c.personas} persona${c.personas>1?'s':''}</span></td>
+      <td class="meta" style="max-width:260px">${esc(c.proyecto)}</td>
+      <td class="meta">${maqs.length?maqs.map(esc).join('<br>'):'Solo espacio y herramienta manual'}${form?'<br><span class="form">⚠️ requiere formación</span>':''}</td>
+      <td><span class="pill p-${esc(c.estado)}">${esc(c.estado.replace('_',' '))}</span></td>
+      <td>${act?`<div class="rowacts">
+        ${c.estado==='pendiente'?`<button class="btn lime small" onclick="citaEstado('${esc(c.id)}','confirmada')">Confirmar</button>`:''}
+        ${c.fecha<=hoy?`<button class="btn sec small" onclick="citaEstado('${esc(c.id)}','asistio')">Vino</button><button class="btn sec small" onclick="citaEstado('${esc(c.id)}','no_asistio')">No vino</button>`:''}
+        <button class="btn danger small" onclick="citaEstado('${esc(c.id)}','cancelada')">Cancelar</button></div>`:''}</td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">No hay citas aquí.</td></tr>';
+  $('#maqTabla').innerHTML = db.maquinas.length ? db.maquinas.map(m => `<tr>
+      <td><span class="code">${esc(m.codigo)}</span></td><td><b>${esc(m.nombre)}</b><br><span class="meta">${esc(m.descripcion||'')}</span></td>
+      <td>${esc(m.zona)}</td><td>${m.formacion==='si'?'<span class="form">⚠️ Sí</span>':'No'}</td>
+      <td><span class="pill ${m.estado==='disponible'?'p-activo':'p-bloqueado'}">${esc(m.estado)}</span></td>
+      <td><div class="rowacts"><button class="btn sec small" onclick="abrirMaquina('${esc(m.id)}')">Editar</button>
+        <button class="btn danger small" onclick="borrarMaquina('${esc(m.id)}')">Borrar</button></div></td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">No hay máquinas. Añade la primera.</td></tr>';
+}
+$('#cFiltro').addEventListener('input', renderTaller);
+
+function citaEstado(id, estado){
+  const c = db.citas.find(x=>x.id===id); if(!c) return;
+  const txt = {confirmada:'¿Confirmar la cita? Comprueba antes que la persona tiene la formación necesaria.',
+    cancelada:'¿Cancelar esta cita?', asistio:'¿Marcar que vino al taller?',
+    no_asistio:`¿Marcar que no vino? ${c.nombre} quedará ${tR().penalNoPresentado} días sin poder reservar.`}[estado];
+  if(!confirm(txt)) return;
+  accion('citaEstado', {id, estado}, res => {
+    const r = res.resultado || {};
+    return estado==='no_asistio' ? `No se presentó: sin reservas hasta el ${fmt(r.sancionHasta)}`
+      : {confirmada:'Cita confirmada', cancelada:'Cita cancelada', asistio:'Asistencia registrada'}[estado];
+  });
+}
+
+/* pedir cita */
+let citaSel = null;
+function abrirCita(fecha, franja){
+  const l = libresTaller(fecha, franja), R = tR(); citaSel = {fecha, franja};
+  $('#citaForm').reset();
+  $('#citaCuando').innerHTML = `<b>${fechaLarga(fecha)}, de ${franjaTxt(franja).replace('–',' a ')}</b><br>Quedan ${l.plazas} plazas en el taller.`;
+  $('#tPersonas').max = Math.min(R.maxPersonas, l.plazas);
+  $('#tMaqs').innerHTML = db.maquinas.map(m => {
+    const ocupada = m.zona!=='Espacio de trabajo' && l.maquinas.includes(m.id), off = m.estado!=='disponible';
+    const no = ocupada || off;
+    return `<label class="maqopt${no?' no':''}"><input type="checkbox" value="${esc(m.id)}" ${no?'disabled':''} data-form="${m.formacion}">
+      <span>${esc(m.nombre)}${m.formacion==='si'?' <span class="form">⚠️</span>':''}<small>${off?'Fuera de servicio':ocupada?'Ya reservada en esta franja':esc(m.zona)}</small></span></label>`;
+  }).join('');
+  avisoFormacion();
+  $('#citaDlg').showModal();
+}
+function avisoFormacion(){
+  const sel = [...document.querySelectorAll('#tMaqs input:checked')].filter(i=>i.dataset.form==='si')
+    .map(i => (db.maquinas.find(m=>m.id===i.value)||{}).nombre);
+  $('#tAviso').classList.toggle('hidden', !sel.length);
+  $('#tAviso').textContent = sel.length ? `⚠️ ${sel.join(', ')} ${sel.length>1?'requieren':'requiere'} formación previa. Tu cita quedará pendiente hasta que el personal la confirme.` : '';
+}
+$('#tMaqs').addEventListener('change', avisoFormacion);
+$('#citaDlg').addEventListener('close', async ()=>{
+  if($('#citaDlg').returnValue!=='ok' || !citaSel) return;
+  const data = Object.assign({}, citaSel, { nombre: $('#tNombre').value.trim(), contacto: $('#tContacto').value.trim(),
+    telefono: $('#tTel').value.trim(), personas: $('#tPersonas').value, proyecto: $('#tProyecto').value.trim(),
+    maquinas: [...document.querySelectorAll('#tMaqs input:checked')].map(i=>i.value),
+    privacidad: $('#tPriv').checked, web: $('#tWeb').value });
+  citaSel = null; toast('Enviando cita…');
+  try{
+    const res = await llamar('apiCitaTaller', data);
+    if(!res.ok){ toast('⚠️ ' + res.error); return; }
+    aplicarPublico(res);
+    const pend = res.estado === 'pendiente';
+    $('#infoTitle').textContent = pend ? 'Cita pedida: pendiente de confirmar' : '¡Cita confirmada! 🛠️';
+    $('#infoBody').innerHTML = `<p>Tu número es <b style="font-size:1.3rem">${esc(res.codigo)}</b>. Guárdalo para cancelar si no puedes venir.</p>
+      <div class="devolbox" style="background:var(--tan-soft)"><b style="color:var(--tan-ink)">${fechaLarga(res.fecha)}, de ${franjaTxt(res.franja).replace('–',' a ')}</b>
+      <span>${pend ? `Usarás máquinas que requieren formación (${esc(res.formacion.join(', '))}). El personal revisará tu cita antes de confirmarla.` : 'Te esperamos en el taller del CircuLab, en la deixalleria del campus.'}
+      Si no vienes y no la cancelas, no podrás reservar durante ${tR().penalNoPresentado} días.</span></div>`;
+    $('#infoDlg').showModal();
+  }catch(e){ toast('Error de conexión, inténtalo de nuevo'); }
+});
+// actualiza los datos públicos que devuelve el servidor sin perder lo del personal
+function aplicarPublico(res){
+  if(res.items) db.items = res.items;
+  if(res.material) db.material = res.material;
+  if(res.maquinas) db.maquinas = res.maquinas;
+  if(res.ocupacionTaller) db.ocupacionTaller = res.ocupacionTaller;
+  render();
+}
+
+/* cancelar mi cita */
+$('#cancelCitaForm').onsubmit = async e => {
+  e.preventDefault();
+  try{
+    const res = await llamar('apiCancelarCita', { codigo: $('#ccCodigo').value.trim(), contacto: $('#ccContacto').value.trim() });
+    if(!res.ok){ toast('⚠️ ' + res.error); return; }
+    aplicarPublico(res); $('#cancelCitaForm').reset(); toast(res.mensaje);
+  }catch(err){ toast('Error de conexión, inténtalo de nuevo'); }
+};
+
+/* máquinas (personal) */
+function abrirMaquina(id){
+  const m = id ? db.maquinas.find(x=>x.id===id) : null;
+  $('#maqForm').reset(); $('#qId').value = m ? m.id : '';
+  $('#maqTitle').textContent = m ? 'Editar máquina' : 'Añadir máquina';
+  if(m){ $('#qNombre').value=m.nombre; $('#qZona').value=m.zona; $('#qCodigo').value=m.codigo; $('#qForm').value=m.formacion; $('#qEstado').value=m.estado; $('#qDesc').value=m.descripcion||''; }
+  $('#maqDlg').showModal();
+}
+$('#maqDlg').addEventListener('close', ()=>{
+  if($('#maqDlg').returnValue!=='ok') return;
+  const id = $('#qId').value;
+  accion('saveMaq', { id, nombre:$('#qNombre').value.trim(), zona:$('#qZona').value.trim(), codigo:$('#qCodigo').value.trim(),
+    formacion:$('#qForm').value, estado:$('#qEstado').value, descripcion:$('#qDesc').value.trim() }, id ? 'Máquina actualizada' : 'Máquina añadida');
+});
+function borrarMaquina(id){ if(confirm('¿Borrar esta máquina de la lista?')) accion('deleteMaq', {id}, 'Máquina borrada'); }
+
+/* ---------- informes ---------- */
+function descargar(nombre, contenido, tipo){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenido],{type:tipo})); a.download = nombre; a.click();
+}
+const celda = v => '"'+String(v??'').replace(/"/g,'""')+'"';
+function csv(cols, filas, get){ return '﻿'+[cols.join(';'), ...filas.map(f=>cols.map(c=>celda(get(f,c))).join(';'))].join('\n'); }
+$('#expCsv').onclick = ()=> descargar('inventario.csv',
+  csv(['codigo','nombre','categoria','unidades','disponibles','estado','ubicacion','dias','procedencia','descripcion','alta'], db.items,
+      (i,c)=> c==='disponibles' ? libres(i) : i[c]), 'text/csv');
+$('#expLoans').onclick = ()=> descargar('prestamos.csv',
+  csv(['objeto','persona','contacto','telefono','salida','devolucion','devuelto','notas'], db.prestamos,
+      (p,c)=> c==='objeto' ? nombreObj(p.itemId) : p[c]), 'text/csv');
+$('#expRes').onclick = ()=> descargar('reservas.csv',
+  csv(['objeto','nombre','contacto','telefono','recogida','estado','creada','notas'], db.reservas,
+      (r,c)=> c==='objeto' ? nombreObj(r.itemId) : r[c]), 'text/csv');
+$('#expUsers').onclick = ()=> descargar('usuarios.csv',
+  csv(['nombre','contacto','telefono','tipo','estado','alta','prestamos','notas'], db.usuarios,
+      (u,c)=> c==='prestamos' ? statsUsuario(u).total : u[c]), 'text/csv');
+$('#expMat').onclick = ()=> descargar('bolsa-material.csv',
+  csv(['codigo','nombre','categoria','cantidad','estado','situacion','alta','solicitudes','descripcion'], db.material, (m,c)=>m[c]), 'text/csv');
+$('#expSol').onclick = ()=> descargar('bolsa-solicitudes.csv',
+  csv(['codigo','material','tipo','entidad','nombre','contacto','telefono','unidades','creada','estado','ronda','limite','motivo','notas'], db.solicitudes,
+      (x,c)=> c==='material' ? nombreMat(x.materialId) : c==='tipo' ? bolsaR().tipos[x.tipo] : x[c]), 'text/csv');
+$('#expCitas').onclick = ()=> descargar('taller-citas.csv',
+  csv(['codigo','fecha','franja','nombre','contacto','telefono','personas','proyecto','maquinas','estado','creada','notas'], db.citas,
+      (c,k)=> k==='maquinas' ? nombresMaq(c.maquinas).join(', ') : c[k]), 'text/csv');
+$('#expJson').onclick = ()=> descargar('copia-biblioteca.json', JSON.stringify(db,null,2), 'application/json');
+
+/* ---------- plancha de plástico reciclado (terrazzo) ---------- */
+function terrazzo(svg, n, seed, hueco){
+  let t = seed >>> 0;
+  const rnd = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t>>>15, 1|t); r ^= r + Math.imul(r ^ r>>>7, 61|r); return ((r ^ r>>>14)>>>0)/4294967296; };
+  const [, , W, H] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const cols = ['#3147FF','#3147FF','#16B886','#16B886','#FF7A2F','#FF8CC6','#FFD43B','#17183B'];
+  let out = '', hechas = 0, intentos = 0;
+  while(hechas < n && intentos < n*20){
+    intentos++;
+    const x = rnd()*W, y = rnd()*H;
+    const tam = (W/1000) * (rnd() < .12 ? 26 + rnd()*22 : 5 + rnd()*14) * (W < 300 ? 4 : 1);
+    if(hueco && x < W*hueco[0] + tam && y < H*hueco[1] + tam) continue;   // deja libre el titular
+    const lados = 5 + Math.floor(rnd()*3), giro = rnd()*Math.PI*2;
+    const pts = Array.from({length:lados}, (_, k) => {
+      const a = giro + k/lados*Math.PI*2, r = tam*(.55 + rnd()*.6);
+      return (x + Math.cos(a)*r).toFixed(1) + ',' + (y + Math.sin(a)*r*.8).toFixed(1);
+    }).join(' ');
+    const anim = svg.id === 'terrazzo' ? ` class="fleck" style="--d:${Math.round(y/H*500 + rnd()*350)}"` : '';
+    out += `<polygon${anim} points="${pts}" fill="${cols[Math.floor(rnd()*cols.length)]}"/>`;
+    hechas++;
+  }
+  svg.innerHTML = out;
+}
+terrazzo($('#terrazzo'), 230, 2026, [.66, .7]);
+(function fondo(){
+  const s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 520 520'); s.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  terrazzo(s, 46, 77);
+  s.querySelectorAll('polygon').forEach(p => p.setAttribute('fill-opacity', '.11'));
+  document.body.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(s.outerHTML) + '")';
+})();
+document.querySelectorAll('svg.tz').forEach(s => terrazzo(s, Number(s.dataset.n), Number(s.dataset.seed)));
+
+/* ---------- arranque y refresco automático ---------- */
+cargar();
+setInterval(()=>{ if(!document.hidden && !ocupado && !document.querySelector('dialog[open]')) cargar(true); }, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) cargar(true); });
+</script>
+</body>
+</html>

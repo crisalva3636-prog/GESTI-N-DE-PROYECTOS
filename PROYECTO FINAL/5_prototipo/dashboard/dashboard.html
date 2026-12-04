@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Biblioteca de las cosas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E6E9FE; --card:#FFFFFF; --ink:#17183B; --muted:#5C607E; --line:#DADEEB; --grid:#E9ECF4;
+    --cobalt:#3147FF; --cobalt-soft:#E4E8FF; --mint:#16B886; --mint-ink:#0B7A58; --tangerine:#FF7A2F; --tan-ink:#B24A0C;
+    --warn-soft:#FFF0C7; --warn:#6E4A00;
+    --display:"Unbounded",system-ui,sans-serif; --text:"Instrument Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--text);background:var(--paper);color:var(--ink);line-height:1.5}
+  :focus-visible{outline:3px solid var(--cobalt);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 56px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-family:var(--display);font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.02em;margin:0;line-height:1.1}
+  h2{font-family:var(--display);font-size:1.02rem;margin:0 0 2px;letter-spacing:-.01em}
+  header p,.sub{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+  .aviso{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:9px 14px;font-size:.88rem;margin-bottom:18px}
+  .layout{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+  .card{background:var(--card);border-radius:20px;padding:20px;border:1px solid rgba(23,24,59,.06)}
+  .panel{position:sticky;top:16px}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--grid);border-radius:999px;padding:4px;margin:12px 0 18px}
+  .presets button{border:none;background:none;border-radius:999px;padding:7px 4px;font:600 .84rem var(--text);color:var(--muted);cursor:pointer}
+  .presets button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .ctl{margin-bottom:16px}
+  .ctl label{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;font-weight:600;margin-bottom:4px}
+  .ctl output{white-space:nowrap;font-family:var(--display);font-weight:600;font-size:.86rem;color:var(--cobalt)}
+  .ctl small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+  input[type=range]{width:100%;accent-color:var(--cobalt)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .kpi{background:var(--card);border-radius:16px;padding:14px 16px;border:1px solid rgba(23,24,59,.06)}
+  .kpi b{display:block;font-family:var(--display);font-size:1.7rem;font-weight:700;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:.86rem;color:var(--muted)}
+  .kpi small{display:block;font-size:.78rem;color:var(--muted);margin-top:4px}
+  .charts{display:grid;gap:18px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .chart{position:relative;margin-top:12px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend i.linea{height:2px;border-radius:1px;vertical-align:3px;width:16px}
+  details{margin-top:10px;font-size:.86rem}
+  summary{cursor:pointer;color:var(--cobalt);font-weight:600}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.86rem;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid)}
+  th{color:var(--muted);font-weight:600}
+  td.n,th.n{text-align:right}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:7px 10px;font-size:.82rem;line-height:1.35;opacity:0;transition:opacity .12s;white-space:nowrap;z-index:5}
+  .tip b{font-family:var(--display);font-weight:600}
+  svg text{font-family:var(--text)}
+  .supuestos td:last-child{color:var(--muted)}
+  @media (max-width: 900px){
+    .layout,.two{grid-template-columns:1fr}
+    .panel{position:static}
+    .kpis{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Dashboard de la Biblioteca de las cosas</h1>
+      <p>Qué puede dar de sí el inventario del CircuLab durante el primer año, según el escenario que elijas.</p>
+    </div>
+    <p>Inventario: <b id="invResumen"></b></p>
+  </header>
+  <div class="aviso">Prototipo. El inventario es el real del proyecto; los socios, el uso y los factores de CO2e son supuestos del grupo pendientes de validar (están en la tabla del final).</div>
+
+  <div class="layout">
+    <aside class="card panel" aria-label="Escenario">
+      <h2>Escenario</h2>
+      <p class="sub">Elige uno o mueve los controles.</p>
+      <div class="presets" role="group" aria-label="Escenarios predefinidos">
+        <button type="button" data-p="pesimista">Pesimista</button>
+        <button type="button" data-p="base" aria-pressed="true">Base</button>
+        <button type="button" data-p="optimista">Optimista</button>
+      </div>
+      <div class="ctl"><label for="socios">Socios activos <output id="oSocios"></output></label>
+        <input type="range" id="socios" min="50" max="1500" step="50"><small>Personas que usan la biblioteca al menos una vez.</small></div>
+      <div class="ctl"><label for="pps">Préstamos al mes por socio <output id="oPps"></output></label>
+        <input type="range" id="pps" min="0.1" max="2" step="0.1"></div>
+      <div class="ctl"><label for="evita">Préstamos que evitan una compra <output id="oEvita"></output></label>
+        <input type="range" id="evita" min="0" max="80" step="5"><small>Si no existiera la biblioteca, ¿lo habrían comprado?</small></div>
+      <div class="ctl"><label for="rampa">Meses hasta tener todos los socios <output id="oRampa"></output></label>
+        <input type="range" id="rampa" min="1" max="12" step="1"><small>El primer mes empieza con el 30 % de los socios.</small></div>
+    </aside>
+
+    <main class="charts">
+      <section class="kpis" aria-label="Indicadores del primer año">
+        <div class="kpi"><span>Préstamos el primer año</span><b id="kPrest"></b><small id="kPrestSub"></small></div>
+        <div class="kpi"><span>Uso del inventario</span><b id="kUso"></b><small>préstamos a pleno rendimiento frente a la capacidad</small></div>
+        <div class="kpi"><span>Compras evitadas</span><b id="kCompras"></b><small>objetos que no se han tenido que comprar</small></div>
+        <div class="kpi"><span>CO2e evitado</span><b id="kCo2"></b><small>por fabricar menos productos nuevos</small></div>
+      </section>
+
+      <section class="card">
+        <h2 id="t1">Préstamos al mes frente a lo que puede prestar el inventario</h2>
+        <p class="sub" id="s1"></p>
+        <div class="chart" id="c1"></div>
+        <div class="legend"><span><i style="background:var(--cobalt)"></i>Préstamos previstos</span><span><i class="linea" style="background:var(--tangerine)"></i>Capacidad del inventario</span></div>
+        <details><summary>Ver los datos en una tabla</summary><table id="tb1"></table></details>
+      </section>
+
+      <div class="two">
+        <section class="card">
+          <h2>Unidades por categoría</h2>
+          <p class="sub">Inventario real de la Biblioteca de las cosas.</p>
+          <div class="chart" id="c2"></div>
+          <details><summary>Ver los datos en una tabla</summary><table id="tb2"></table></details>
+        </section>
+        <section class="card">
+          <h2>CO2e evitado por categoría</h2>
+          <p class="sub">Kilos de CO2e en el primer año, según el escenario.</p>
+          <div class="chart" id="c3"></div>
+          <details><summary>Ver los datos en una tabla</summary><table id="tb3"></table></details>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Supuestos del modelo</h2>
+        <p class="sub">Cada cifra tiene fuente o es un supuesto. Estos son los que hay que validar con datos reales.</p>
+        <table class="supuestos">
+          <thead><tr><th>Dato</th><th>Valor</th><th>Origen</th></tr></thead>
+          <tbody>
+            <tr><td>Inventario (objetos, unidades y días de préstamo)</td><td id="supInv"></td><td>Inventario del proyecto (inventario/biblioteca_objetos.csv)</td></tr>
+            <tr><td>Capacidad de préstamo</td><td>unidades × 30 / días de préstamo, al mes</td><td>Cálculo: cada unidad se puede prestar de nuevo al acabar su plazo</td></tr>
+            <tr><td>Socios, préstamos por socio y compras evitadas</td><td>los del escenario</td><td>Supuesto del grupo, a validar con una encuesta al alumnado</td></tr>
+            <tr><td>Reparto de los préstamos entre categorías</td><td>proporcional a las unidades</td><td>Supuesto del grupo</td></tr>
+            <tr><td>CO2e de fabricar cada producto nuevo</td><td id="supCo2"></td><td>Supuesto aproximado del grupo, sin fuente: sustituir por datos de ciclo de vida (paso 3)</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+// INVENTARIO-INICIO (lo regenera herramientas/construir_demo.py desde inventario/biblioteca_objetos.csv)
+const INVENTARIO = [
+ {
+  "codigo": "ELE-001",
+  "nombre": "Impresora láser Brother HL-1212W",
+  "categoria": "Electrónica",
+  "unidades": 2,
+  "dias": 10
+ },
+ {
+  "codigo": "PRE-001",
+  "nombre": "Proyector de diapositivas",
+  "categoria": "Presentaciones",
+  "unidades": 2,
+  "dias": 5
+ },
+ {
+  "codigo": "PRE-002",
+  "nombre": "Proyector de diapositivas Kodak Carousel",
+  "categoria": "Presentaciones",
+  "unidades": 2,
+  "dias": 5
+ },
+ {
+  "codigo": "PRE-003",
+  "nombre": "Retroproyector 3M con carro",
+  "categoria": "Presentaciones",
+  "unidades": 4,
+  "dias": 5
+ },
+ {
+  "codigo": "PRE-004",
+  "nombre": "Pizarra blanca magnética",
+  "categoria": "Presentaciones",
+  "unidades": 3,
+  "dias": 30
+ },
+ {
+  "codigo": "PRE-005",
+  "nombre": "Pantalla de proyección enrollable con funda",
+  "categoria": "Presentaciones",
+  "unidades": 2,
+  "dias": 5
+ },
+ {
+  "codigo": "SEG-001",
+  "nombre": "Guantes de trabajo (tallas S, M y L)",
+  "categoria": "Seguridad (EPI)",
+  "unidades": 12,
+  "dias": 10
+ },
+ {
+  "codigo": "SEG-002",
+  "nombre": "Gafas de protección",
+  "categoria": "Seguridad (EPI)",
+  "unidades": 6,
+  "dias": 10
+ },
+ {
+  "codigo": "SEG-003",
+  "nombre": "Protectores auditivos (orejeras)",
+  "categoria": "Seguridad (EPI)",
+  "unidades": 4,
+  "dias": 10
+ },
+ {
+  "codigo": "SEG-004",
+  "nombre": "Cubrecalzado con puntera de seguridad",
+  "categoria": "Seguridad (EPI)",
+  "unidades": 4,
+  "dias": 10
+ },
+ {
+  "codigo": "VIA-001",
+  "nombre": "Maleta de cabina Travelite roja",
+  "categoria": "Viaje",
+  "unidades": 3,
+  "dias": 10
+ },
+ {
+  "codigo": "LIM-001",
+  "nombre": "Aspiradora de trineo",
+  "categoria": "Limpieza y plancha",
+  "unidades": 2,
+  "dias": 5
+ },
+ {
+  "codigo": "LIM-002",
+  "nombre": "Centro de planchado Rowenta",
+  "categoria": "Limpieza y plancha",
+  "unidades": 2,
+  "dias": 5
+ },
+ {
+  "codigo": "COC-001",
+  "nombre": "Horno eléctrico de sobremesa",
+  "categoria": "Cocina",
+  "unidades": 2,
+  "dias": 10
+ },
+ {
+  "codigo": "COS-001",
+  "nombre": "Máquina de coser Viola Prêt-à-porter 34",
+  "categoria": "Costura",
+  "unidades": 3,
+  "dias": 10
+ },
+ {
+  "codigo": "COC-002",
+  "nombre": "Grill eléctrico Braun MultiGrill con placas",
+  "categoria": "Cocina",
+  "unidades": 2,
+  "dias": 5
+ },
+ {
+  "codigo": "DEP-001",
+  "nombre": "Patines en línea con bolsa (varias tallas)",
+  "categoria": "Deporte",
+  "unidades": 4,
+  "dias": 10
+ },
+ {
+  "codigo": "DEP-002",
+  "nombre": "Botas de esquí Atomic Hawx Magna 75 (varias tallas)",
+  "categoria": "Deporte",
+  "unidades": 4,
+  "dias": 10
+ },
+ {
+  "codigo": "DEP-003",
+  "nombre": "Esquís de travesía Blizzard Zero G Approach 84",
+  "categoria": "Deporte",
+  "unidades": 3,
+  "dias": 10
+ },
+ {
+  "codigo": "DEP-004",
+  "nombre": "Patinete plegable Kesser Racer Pro",
+  "categoria": "Deporte",
+  "unidades": 3,
+  "dias": 10
+ },
+ {
+  "codigo": "LAB-001",
+  "nombre": "Contenedor para objetos punzantes 10 L",
+  "categoria": "Laboratorio",
+  "unidades": 5,
+  "dias": 30
+ },
+ {
+  "codigo": "FIE-001",
+  "nombre": "Lote de vasos de plástico reutilizables",
+  "categoria": "Fiestas y eventos",
+  "unidades": 5,
+  "dias": 5
+ },
+ {
+  "codigo": "COC-003",
+  "nombre": "Microondas Klarstein retro crema",
+  "categoria": "Cocina",
+  "unidades": 2,
+  "dias": 30
+ },
+ {
+  "codigo": "COC-004",
+  "nombre": "Microondas negro",
+  "categoria": "Cocina",
+  "unidades": 3,
+  "dias": 30
+ }
+];
+// INVENTARIO-FIN
+
+// kg de CO2e de fabricar un producto nuevo de cada categoría (supuesto aproximado, a validar)
+const CO2_KG = { 'Electrónica': 60, 'Presentaciones': 50, 'Seguridad (EPI)': 3, 'Viaje': 25, 'Limpieza y plancha': 40,
+  'Cocina': 45, 'Costura': 35, 'Deporte': 20, 'Laboratorio': 2, 'Fiestas y eventos': 5 };
+const CO2_DEF = 20;
+const ESCENARIOS = {
+  pesimista: { socios: 150, pps: 0.4, evita: 20, rampa: 9 },
+  base:      { socios: 400, pps: 0.6, evita: 35, rampa: 6 },
+  optimista: { socios: 900, pps: 0.9, evita: 50, rampa: 4 }
+};
+const MESES = ['Sep','Oct','Nov','Dic','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago'];
+const $ = s => document.querySelector(s);
+const fmt = (n, d=0) => n.toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: d });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = { cobalt:'#3147FF', mint:'#16B886', tan:'#FF7A2F', ink:'#17183B', muted:'#5C607E', grid:'#E9ECF4', axis:'#C9CEDF' };
+
+/* ---------- modelo ---------- */
+const totalU = INVENTARIO.reduce((a,o)=>a+o.unidades,0);
+const capacidad = INVENTARIO.reduce((a,o)=>a+o.unidades*30/o.dias,0);
+const cats = Object.values(INVENTARIO.reduce((m,o)=>{ const c=m[o.categoria]||(m[o.categoria]={categoria:o.categoria,unidades:0,objetos:0}); c.unidades+=o.unidades; c.objetos++; return m; },{}))
+  .sort((a,b)=>b.unidades-a.unidades || a.categoria.localeCompare(b.categoria));
+
+function calcular(e){
+  const meses = MESES.map((mes,i) => {
+    const f = e.rampa<=1 ? 1 : Math.min(1, 0.3 + 0.7*i/(e.rampa-1));
+    return { mes, prestamos: e.socios*f*e.pps };
+  });
+  const anual = meses.reduce((a,m)=>a+m.prestamos,0);
+  const compras = anual*e.evita/100;
+  const porCat = cats.map(c => { const kg = compras*(c.unidades/totalU)*(CO2_KG[c.categoria] ?? CO2_DEF); return { categoria:c.categoria, kg }; })
+    .sort((a,b)=>b.kg-a.kg || a.categoria.localeCompare(b.categoria));
+  return { meses, anual, compras, co2: porCat.reduce((a,c)=>a+c.kg,0), porCat, uso: e.socios*e.pps/capacidad };
+}
+
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+function mostrarTip(html, x, y){
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(window.scrollX + document.documentElement.clientWidth - w - 8, Math.max(8, x - w/2)) + 'px';
+  tip.style.top = (y - h - 12) + 'px';
+}
+const ocultarTip = () => tip.style.opacity = 0;
+function conTip(el, html){
+  el.addEventListener('mousemove', ev => mostrarTip(html, ev.pageX, ev.pageY));
+  el.addEventListener('mouseleave', ocultarTip);
+  el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); mostrarTip(html, r.left + r.width/2 + window.scrollX, r.top + window.scrollY); });
+  el.addEventListener('blur', ocultarTip);
+}
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const pasos = (max, n) => { const raw = max/n, p = Math.pow(10, Math.floor(Math.log10(raw))); const s = [1,2,2.5,5,10].map(m=>m*p).find(v=>v>=raw); return s; };
+// barra con el extremo de datos redondeado (4px) y la base recta
+const barraV = (x, y, w, h) => h <= 0 ? '' : `M${x},${y+h}V${y+Math.min(4,h)}Q${x},${y} ${x+Math.min(4,w/2)},${y}H${x+w-Math.min(4,w/2)}Q${x+w},${y} ${x+w},${y+Math.min(4,h)}V${y+h}Z`;
+const barraH = (x, y, w, h) => w <= 0 ? '' : `M${x},${y}H${x+w-Math.min(4,w)}Q${x+w},${y} ${x+w},${y+Math.min(4,h/2)}V${y+h-Math.min(4,h/2)}Q${x+w},${y+h} ${x+w-Math.min(4,w)},${y+h}H${x}Z`;
+
+/* ---------- gráfico 1: columnas por mes + línea de capacidad ---------- */
+function grafico1(r){
+  const box = $('#c1'); box.innerHTML = '';
+  const W = box.clientWidth, H = 260, m = { t: 16, r: 120, b: 28, l: 48 };
+  const maxV = Math.max(capacidad, ...r.meses.map(x=>x.prestamos)) * 1.08;
+  const paso = pasos(maxV, 4), top = Math.ceil(maxV/paso)*paso;
+  const y = v => m.t + (H-m.t-m.b)*(1 - v/top), bw = (W-m.l-m.r)/12;
+  const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Préstamos previstos por mes frente a la capacidad del inventario' }, box);
+  for (let v = 0; v <= top + 1e-9; v += paso) {
+    el('line', { x1: m.l, x2: W-m.r, y1: y(v), y2: y(v), stroke: v===0 ? C.axis : C.grid, 'stroke-width': 1 }, svg);
+    el('text', { x: m.l-8, y: y(v)+4, 'text-anchor': 'end', 'font-size': 11.5, fill: C.muted }, svg).textContent = fmt(v);
+  }
+  r.meses.forEach((d,i) => {
+    const cw = Math.min(24, bw*0.62), x = m.l + bw*i + (bw-cw)/2;
+    el('path', { d: barraV(x, y(d.prestamos), cw, y(0)-y(d.prestamos)), fill: C.cobalt }, svg);
+    el('text', { x: m.l + bw*i + bw/2, y: H-8, 'text-anchor': 'middle', 'font-size': 11.5, fill: C.muted }, svg).textContent = d.mes;
+    const hit = el('rect', { x: m.l + bw*i, y: m.t, width: bw, height: H-m.t-m.b, fill: 'transparent', tabindex: 0, 'aria-label': `${d.mes}: ${fmt(d.prestamos)} préstamos` }, svg);
+    conTip(hit, `<b>${d.mes}</b><br>${fmt(d.prestamos)} préstamos<br>${fmt(d.prestamos/capacidad*100)} % de la capacidad`);
+  });
+  const ult = r.meses[11];
+  el('text', { x: m.l + bw*11 + bw/2 + Math.min(24,bw*0.62)/2 + 6, y: y(ult.prestamos)+4, 'font-size': 12, 'font-weight': 600, fill: C.ink }, svg).textContent = fmt(ult.prestamos);
+  el('line', { x1: m.l, x2: W-m.r, y1: y(capacidad), y2: y(capacidad), stroke: C.tan, 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
+  el('text', { x: W-m.r+8, y: y(capacidad)-2, 'font-size': 12, 'font-weight': 600, fill: '#B24A0C' }, svg).textContent = 'Capacidad';
+  el('text', { x: W-m.r+8, y: y(capacidad)+13, 'font-size': 12, fill: C.muted }, svg).textContent = fmt(capacidad) + ' al mes';
+  $('#s1').textContent = r.uso >= 1
+    ? `Con este escenario la demanda supera la capacidad: harían falta más unidades o plazos más cortos.`
+    : `A pleno rendimiento se usaría el ${fmt(r.uso*100)} % de lo que el inventario puede prestar.`;
+  $('#tb1').innerHTML = '<thead><tr><th>Mes</th><th class="n">Préstamos</th><th class="n">% de la capacidad</th></tr></thead><tbody>' +
+    r.meses.map(d=>`<tr><td>${d.mes}</td><td class="n">${fmt(d.prestamos)}</td><td class="n">${fmt(d.prestamos/capacidad*100)} %</td></tr>`).join('') + '</tbody>';
+}
+
+/* ---------- barras horizontales ordenadas (gráficos 2 y 3) ---------- */
+function barras(boxSel, filas, valor, color, unidad, dec){
+  const box = $(boxSel); box.innerHTML = '';
+  const W = box.clientWidth, fila = 30, lab = 150, H = filas.length*fila + 8;
+  const maxV = Math.max(...filas.map(valor)) || 1, ancho = W - lab - 64;
+  const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': boxSel }, box);
+  el('line', { x1: lab, x2: lab, y1: 0, y2: H-4, stroke: C.axis, 'stroke-width': 1 }, svg);
+  filas.forEach((f,i) => {
+    const v = valor(f), w = ancho*v/maxV, yy = 4 + i*fila, bh = 18;
+    el('text', { x: lab-10, y: yy+bh/2+4, 'text-anchor': 'end', 'font-size': 12.5, fill: C.ink }, svg).textContent = f.categoria;
+    el('path', { d: barraH(lab, yy, Math.max(w, 2), bh), fill: color }, svg);
+    el('text', { x: lab + Math.max(w,2) + 6, y: yy+bh/2+4, 'font-size': 12, 'font-weight': 600, fill: C.ink }, svg).textContent = fmt(v, dec);
+    const hit = el('rect', { x: 0, y: yy-5, width: W, height: fila, fill: 'transparent', tabindex: 0, 'aria-label': `${f.categoria}: ${fmt(v,dec)} ${unidad}` }, svg);
+    conTip(hit, `<b>${esc(f.categoria)}</b><br>${fmt(v, dec)} ${unidad}${f.objetos ? `<br>${f.objetos} objeto${f.objetos>1?'s':''} distintos` : ''}`);
+  });
+}
+
+/* ---------- pintar todo ---------- */
+function pintar(){
+  const e = { socios: +$('#socios').value, pps: +$('#pps').value, evita: +$('#evita').value, rampa: +$('#rampa').value };
+  $('#oSocios').textContent = fmt(e.socios); $('#oPps').textContent = fmt(e.pps,1); $('#oEvita').textContent = e.evita + ' %';
+  $('#oRampa').textContent = e.rampa === 1 ? 'desde el inicio' : e.rampa + ' meses';
+  document.querySelectorAll('.presets button').forEach(b => { const p = ESCENARIOS[b.dataset.p];
+    b.setAttribute('aria-pressed', p.socios===e.socios && p.pps===e.pps && p.evita===e.evita && p.rampa===e.rampa); });
+  const r = calcular(e);
+  $('#kPrest').textContent = fmt(r.anual); $('#kPrestSub').textContent = `${fmt(r.anual/totalU,1)} préstamos por unidad`;
+  $('#kUso').textContent = fmt(r.uso*100) + ' %';
+  $('#kCompras').textContent = fmt(r.compras);
+  $('#kCo2').textContent = r.co2 >= 1000 ? fmt(r.co2/1000,1) + ' t' : fmt(r.co2) + ' kg';
+  grafico1(r);
+  barras('#c2', cats, f=>f.unidades, C.cobalt, 'unidades', 0);
+  barras('#c3', r.porCat, f=>f.kg, C.mint, 'kg de CO2e', 0);
+  $('#tb2').innerHTML = '<thead><tr><th>Categoría</th><th class="n">Objetos</th><th class="n">Unidades</th></tr></thead><tbody>' +
+    cats.map(c=>`<tr><td>${esc(c.categoria)}</td><td class="n">${c.objetos}</td><td class="n">${c.unidades}</td></tr>`).join('') + '</tbody>';
+  $('#tb3').innerHTML = '<thead><tr><th>Categoría</th><th class="n">kg CO2e por producto</th><th class="n">kg CO2e evitados</th></tr></thead><tbody>' +
+    r.porCat.map(c=>`<tr><td>${esc(c.categoria)}</td><td class="n">${CO2_KG[c.categoria] ?? CO2_DEF}</td><td class="n">${fmt(c.kg)}</td></tr>`).join('') + '</tbody>';
+}
+function aplicar(nombre){ const p = ESCENARIOS[nombre]; $('#socios').value = p.socios; $('#pps').value = p.pps; $('#evita').value = p.evita; $('#rampa').value = p.rampa; pintar(); }
+document.querySelectorAll('.presets button').forEach(b => b.onclick = () => aplicar(b.dataset.p));
+['#socios','#pps','#evita','#rampa'].forEach(s => $(s).addEventListener('input', pintar));
+let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(pintar, 120); });
+$('#invResumen').textContent = `${INVENTARIO.length} objetos, ${fmt(totalU)} unidades`;
+$('#supInv').textContent = `${INVENTARIO.length} objetos, ${fmt(totalU)} unidades, préstamos de 5, 10 o 30 días`;
+$('#supCo2').textContent = Object.entries(CO2_KG).map(([k,v])=>`${k} ${v}`).join('; ') + ' (kg)';
+aplicar('base');
+</script>
+</body>
+</html>

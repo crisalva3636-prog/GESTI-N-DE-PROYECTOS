@@ -1,0 +1,23 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.associations": {
+      "*.gs": "javascript"
+    },
+    "files.encoding": "utf8",
+    "editor.tabSize": 2,
+    "liveServer.settings.root": "/",
+    "cSpell.language": "es,en"
+  },
+  "extensions": {
+    "recommendations": [
+      "ritwickdey.LiveServer",
+      "esbenp.prettier-vscode",
+      "streetsidesoftware.code-spell-checker-spanish"
+    ]
+  }
+}

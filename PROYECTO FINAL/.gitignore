@@ -1,0 +1,12 @@
+# Configuración personal de clasp (lleva el id de vuestro script)
+.clasp.json
+.clasprc.json
+
+# Pruebas
+__pycache__/
+node_modules/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
