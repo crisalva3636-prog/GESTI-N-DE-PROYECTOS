@@ -101,20 +101,34 @@
   .door.bolsa .meta{color:var(--mint-ink);font-weight:600}
 
   /* ---------- cifras ---------- */
-  .stats{display:flex;flex-wrap:wrap;gap:8px 36px;margin:0 0 30px;padding:0 4px}
-  .stat{display:flex;align-items:baseline;gap:10px}
-  .stat .ic,.stat .deco,.stat small{display:none}
-  .stat b{font-family:var(--display);font-weight:700;font-size:1.9rem;line-height:1}
-  .stat span{color:var(--muted);font-size:.92rem;order:2}
-  .stat b{order:1}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 30px;padding:6px 4px}
+  .stat{border-radius:22px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px;transform:rotate(var(--rot,0deg));transition:transform .25s cubic-bezier(.2,1.4,.4,1);box-shadow:0 2px 0 rgba(23,24,59,.9)}
+  .stat:hover{transform:rotate(0deg) translateY(-4px) scale(1.03)}
+  .stat:nth-child(1){background:var(--cobalt);color:#fff;--rot:-1.5deg}
+  .stat:nth-child(2){background:var(--yellow);color:var(--ink);--rot:1.2deg}
+  .stat:nth-child(3){background:var(--mint);color:var(--ink);--rot:-.8deg}
+  .stat:nth-child(4){background:var(--pink);color:var(--ink);--rot:1.6deg}
+  .stat b{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,3.2vw,2.6rem);line-height:1;letter-spacing:-.03em}
+  .stat span{font-size:.92rem;font-weight:600;line-height:1.3}
+
+  /* ---------- cinta en movimiento ---------- */
+  .cinta{background:var(--ink);color:#fff;border-radius:999px;overflow:hidden;margin:-8px 0 26px;padding:12px 0;transform:rotate(-1deg)}
+  .cinta .pista{display:flex;width:max-content;animation:cinta 28s linear infinite}
+  .cinta:hover .pista{animation-play-state:paused}
+  .cinta span{font-family:var(--display);font-weight:700;font-size:1.05rem;white-space:nowrap;padding:0 14px;display:flex;align-items:center;gap:28px}
+  .cinta i{font-style:normal;display:inline-block;width:14px;height:14px;clip-path:polygon(50% 0,90% 20%,100% 65%,60% 100%,10% 85%,0 35%)}
+  .cinta i:nth-of-type(4n+1){background:var(--mint)} .cinta i:nth-of-type(4n+2){background:var(--yellow)}
+  .cinta i:nth-of-type(4n+3){background:var(--pink)} .cinta i:nth-of-type(4n){background:var(--tangerine)}
+  @keyframes cinta{to{transform:translateX(-50%)}}
 
   .sechead{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 14px}
   .sechead h3{font-size:1.2rem;font-weight:700}
   .link{background:none;border:none;color:var(--cobalt-ink);font-weight:600;cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
 
-  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 0 32px;border-top:1.5px solid var(--ink)}
-  .how div{color:#3F4366}
-  .how div{padding:14px 18px 0 0;font-size:.95rem;color:var(--muted)}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 32px}
+  .how div{position:relative;background:var(--card);border-radius:20px;padding:18px 18px 18px 72px;font-size:.95rem;color:var(--muted);border:1.5px solid var(--ink)}
+  .how div::before{content:attr(data-n);position:absolute;left:16px;top:16px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font:800 1.25rem var(--display);color:var(--ink);transform:rotate(-6deg)}
+  .how div:nth-child(1)::before{background:var(--yellow)} .how div:nth-child(2)::before{background:var(--mint)} .how div:nth-child(3)::before{background:var(--pink)}
   .how b{display:block;font-family:var(--display);font-weight:700;font-size:1rem;color:var(--ink);margin-bottom:4px}
   .strip{display:none}
   .door.taller{background:var(--tan-soft);color:var(--ink);border:1.5px solid var(--tangerine)}
@@ -189,7 +203,10 @@
 
   /* ---------- objetos: etiquetas de préstamo ---------- */
   .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
-  .item{background:var(--card);border-radius:var(--r-card);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);transition:border-color .15s}
+  .item{background:var(--card);border-radius:var(--r-card);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);transition:border-color .15s,transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s}
+  .item:hover,.mat:hover{transform:translateY(-5px) rotate(-.4deg);box-shadow:0 5px 0 var(--ink)}
+  .item .ph img{transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
+  .item:hover .ph img{transform:scale(1.06) rotate(1deg)}
   .item:hover{border-color:var(--cobalt)}
   .item .ph{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden}
   .item .ph img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
@@ -265,6 +282,7 @@
   .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
   .mat{border:1px solid var(--line);border-radius:var(--r-card);padding:14px;background:var(--card);display:flex;flex-direction:column;gap:5px;transition:border-color .15s}
   .mat:hover{border-color:var(--mint)}
+  .mat{transition:border-color .15s,transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s}
   .mat .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
   .mat .ic{font-size:1.5rem}
   .mat h4{font-size:.98rem;font-weight:700;line-height:1.25;letter-spacing:-.01em}
@@ -328,7 +346,8 @@
     .doors{grid-template-columns:1fr}
     .door{min-height:0}
     .how{grid-template-columns:1fr}
-    .how div{padding:12px 0 0}
+    .stats{grid-template-columns:1fr 1fr}
+    .cinta span{font-size:.9rem}
     .bolsahead{grid-template-columns:1fr}
     .toast{bottom:90px}
   }
@@ -433,12 +452,17 @@
           </div>
         </div>
 
+        <div class="cinta" aria-hidden="true"><div class="pista">
+          <span>Pídelo prestado <i></i> Úsalo <i></i> Devuélvelo <i></i> Dale otra vida <i></i> Ahorra CO2e <i></i> Gratis para la comunidad UAB <i></i></span>
+          <span>Pídelo prestado <i></i> Úsalo <i></i> Devuélvelo <i></i> Dale otra vida <i></i> Ahorra CO2e <i></i> Gratis para la comunidad UAB <i></i></span>
+        </div></div>
+
         <div class="stats" id="stats"></div>
 
         <div class="how staffOff">
-          <div><b>1. Busca y reserva</b>Elige el objeto y el día que vienes a recogerlo.</div>
-          <div><b>2. Recógelo</b>En el CircuLab, en la deixalleria del campus, de lunes a jueves.</div>
-          <div><b>3. Devuélvelo a tiempo</b>Cada día de retraso son <span class="penalN">2</span> días sin poder reservar, para que todo el mundo pueda usar las cosas.</div>
+          <div data-n="1"><b>Busca y reserva</b>Elige el objeto y el día que vienes a recogerlo.</div>
+          <div data-n="2"><b>Recógelo</b>En el CircuLab, en la deixalleria del campus, de lunes a jueves.</div>
+          <div data-n="3"><b>Devuélvelo a tiempo</b>Cada día de retraso son <span class="penalN">2</span> días sin poder reservar, para que todo el mundo pueda usar las cosas.</div>
         </div>
 
         <div class="zona biblio">
@@ -2114,7 +2138,8 @@ function render(){
   const stat = (ic, deco, lbl, val, sub) => `<div class="stat"><b>${val}</b><span>${lbl}</span></div>`;
   const statsHtml =
     stat('box','','objetos listos para reservar', objLibres) +
-    stat('swap','','préstamos en curso', enPrestamo) +
+    (staff ? stat('swap','','préstamos en curso', enPrestamo)
+           : stat('leaf','','kg de CO2e que puedes evitar', Math.round(db.items.reduce((a,i)=>a+co2De(i)*i.unidades,0) + (db.material||[]).reduce((a,m)=>a+co2De(m)*(Number(m.cantidad)||0),0)))) +
     (staff ? stat('clock','','devoluciones vencidas', retras) : stat('stack','','unidades para compartir', totalU)) +
     (staff ? stat('stack','','reservas pendientes', resPend) : stat('stack','','categorías', cats.length));
   if(statsHtml !== render._stats){ render._stats = statsHtml; $('#stats').innerHTML = statsHtml; }
@@ -2124,7 +2149,7 @@ function render(){
   $('#catList').innerHTML = cats.map(c=>`<option value="${esc(c)}">`).join('');
 
   // escaparate de la portada: primero lo disponible
-  const dest = [...db.items].sort((a,b)=>(libres(b)>0)-(libres(a)>0) || (b.alta||'').localeCompare(a.alta||'')).slice(0,4);
+  const dest = [...db.items].sort((a,b)=>(libres(b)>0)-(libres(a)>0) || (b.alta||'').localeCompare(a.alta||'')).slice(0,6);
   const firmaD = dest.map(i=>i.id+libres(i)).join(','); const animD = firmaD !== render._firmaD; render._firmaD = firmaD;
   $('#destacados').innerHTML = dest.length ? dest.map((i,n)=>tarjeta(i,n,animD)).join('')
     : '<div class="empty full">La biblioteca aún está vacía… ¡pronto habrá cosas! ✨</div>';
