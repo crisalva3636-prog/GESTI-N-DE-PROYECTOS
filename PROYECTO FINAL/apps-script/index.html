@@ -159,6 +159,10 @@
   .cathead{margin-bottom:16px}
   .cathead h2{margin-bottom:4px}
   .cathead p{margin:0;color:var(--muted)}
+  .co2{display:inline-block;align-self:flex-start;white-space:nowrap;margin:6px 0 2px;font-size:.82rem;font-weight:600;color:var(--mint-ink);background:var(--mint-soft);border-radius:999px;padding:3px 10px 3px 8px;cursor:help}
+  .co2 b{font-weight:800}
+  p.co2{display:block;white-space:normal;border-radius:12px;padding:8px 12px;margin-top:12px}
+  .co2nota{margin:12px 0 0;font-size:.82rem;color:var(--muted)}
   .quedar{font-weight:700;font-size:.78rem;color:var(--mint-ink);background:var(--mint-soft);border-radius:999px;padding:2px 9px}
 
   /* ---------- paneles, tablas y formularios ---------- */
@@ -468,6 +472,7 @@
             </select>
           </div>
           <div class="items" id="items"><div class="empty full">Cargando…</div></div>
+          <p class="co2nota">🌱 CO2e evitado: estimación aproximada de las emisiones que supone fabricar un producto nuevo igual. Cada vez que lo pides prestado en lugar de comprarlo, esas emisiones no hacen falta.</p>
         </div>
       </section>
 
@@ -628,6 +633,7 @@
             </select>
           </div>
           <div class="mats" id="mats"></div>
+          <p class="co2nota">🌱 CO2e evitado: estimación aproximada de las emisiones que supone fabricar un producto nuevo igual. Al reutilizarlo, no hace falta fabricar otro.</p>
         </div>
       </section>
 
@@ -984,6 +990,24 @@ function verMas(b){
   b.textContent = ab ? 'Ver menos' : 'Ver más'; b.setAttribute('aria-expanded', ab);
 }
 
+/* ---------- CO2e evitado al no comprar nuevo (kg CO2e de fabricar uno, estimación aproximada) ---------- */
+const CO2_PRODUCTO = {
+  'ELE-001':90, 'PRE-001':40, 'PRE-002':40, 'PRE-003':70, 'PRE-004':25, 'PRE-005':15,
+  'SEG-001':1, 'SEG-002':1, 'SEG-003':3, 'SEG-004':2, 'VIA-001':20, 'LIM-001':50, 'LIM-002':40,
+  'COC-001':45, 'COC-002':25, 'COC-003':60, 'COC-004':60, 'COS-001':40,
+  'DEP-001':15, 'DEP-002':20, 'DEP-003':40, 'DEP-004':20, 'LAB-001':2, 'FIE-001':3,
+  'B-0001':70, 'B-0002':45, 'B-0003':45, 'B-0004':250, 'B-0005':8, 'B-0006':1, 'B-0007':60,
+  'B-0008':35, 'B-0009':55, 'B-0010':20, 'B-0011':70, 'B-0012':20, 'B-0013':20
+};
+// para objetos nuevos que añada el personal, una cifra orientativa por categoría
+const CO2_CATEGORIA = { 'Electrónica':80, 'Informática':150, 'Presentaciones':35, 'Seguridad (EPI)':2, 'Viaje':20,
+  'Limpieza y plancha':45, 'Cocina':45, 'Costura':40, 'Deporte':20, 'Laboratorio':2, 'Fiestas y eventos':3, 'Mobiliario':40, 'Herramientas':25 };
+function co2De(x){ const v = CO2_PRODUCTO[x.codigo] ?? CO2_CATEGORIA[x.categoria]; return v ? Number(v) : 0; }
+function co2Chip(x, verbo){
+  const v = co2De(x); if(!v) return '';
+  return `<span class="co2" title="${verbo} ≈ ${v} kg de CO2e frente a comprar uno nuevo (estimación aproximada de las emisiones de fabricarlo)">🌱 Evitas <b>≈ ${v} kg CO2e</b></span>`;
+}
+
 function tarjeta(i, n, animar){
   const l = libres(i), rep = i.estado==='Necesita reparación';
   const cls = (l<=0||rep)?'none':(l<i.unidades?'partial':'ok');
@@ -995,6 +1019,7 @@ function tarjeta(i, n, animar){
       <div class="tagrow"><span class="code">${esc(i.codigo)}</span><span class="days">${i.dias} días</span></div>
       <h3>${esc(i.nombre)}</h3>
       <div class="meta">${emoji(i.categoria)} ${esc(i.categoria)}, ${esc(String(i.estado).toLowerCase())}${staff&&i.ubicacion?'<br>📍 '+esc(i.ubicacion):''}</div>
+      ${co2Chip(i, 'Pedirlo prestado evita')}
       ${descMas(i.descripcion, 'desc', 'o'+i.id)}
       ${staff?`<div class="actions acts2">
         <button class="btn small" onclick="abrirPrestamo('${esc(i.id)}')" ${l<=0||rep?'disabled':''}>Prestar</button>
@@ -1359,7 +1384,8 @@ $('#resDlg').addEventListener('close', async ()=>{
     $('#infoTitle').textContent = '¡Reservado! 🙌';
     $('#infoBody').innerHTML = `<p>Te esperamos el <b>${fmt(res.recogida)}</b> en el CircuLab.</p>
       <div class="devolbox"><b>Devuélvelo como tarde el ${fmt(res.devolucion)}</b>
-      <span>Si lo recoges otro día, la fecha se cuenta desde ese día (${res.dias} días). Cada día de retraso son ${penal()} días sin poder reservar.</span></div>`;
+      <span>Si lo recoges otro día, la fecha se cuenta desde ese día (${res.dias} días). Cada día de retraso son ${penal()} días sin poder reservar.</span></div>
+      ${(()=>{ const o = db.items.find(x=>x.id===data.itemId), v = o ? co2De(o) : 0; return v ? `<p class="co2">🌱 Pidiéndolo prestado en lugar de comprarlo evitas <b>≈ ${v} kg de CO2e</b></p>` : ''; })()}`;
     $('#infoDlg').showModal();
   }catch(e){ toast('Error de conexión, inténtalo de nuevo'); }
 });
@@ -1427,6 +1453,7 @@ function tarjetaMat(m){
     <h4>${esc(m.nombre)}</h4>
     <div class="tagrow"><span class="code">${esc(m.codigo)}</span><span class="quedar">Para quedártelo</span></div>
     <div class="meta">${esc(m.categoria)}, ${esc(String(m.estado).toLowerCase())}${staff?'<br>'+m.cantidad+' unidades':''}</div>
+    ${co2Chip(m, 'Reutilizarlo evita')}
     ${descMas(m.descripcion, 'mdesc', 'm'+m.id)}
     ${m.ordenador?'<div class="meta">💻 Solo instituciones y entidades sin ánimo de lucro</div>':''}
     <div class="meta">${pide}</div>
@@ -1572,7 +1599,8 @@ $('#solDlg').addEventListener('close', async ()=>{
     if(res.material){ db.material = res.material; render(); }
     $('#infoTitle').textContent = '¡Solicitud enviada! 🙌';
     $('#infoBody').innerHTML = `<p>Tu número es <b style="font-size:1.3rem">${esc(res.codigo||'')}</b>. Guárdalo: lo necesitarás para recoger el material.</p>
-      <p class="meta">Las solicitudes se adjudican por orden de prioridad. Si te lo adjudican, recibirás un email y tendrás <b>${bolsaR().diasRecogida} días</b> para recogerlo en la deixalleria con tu identificación.${data.tipo==='1'?' Recuerda traer la acreditación firmada por la dirección.':''}</p>`;
+      <p class="meta">Las solicitudes se adjudican por orden de prioridad. Si te lo adjudican, recibirás un email y tendrás <b>${bolsaR().diasRecogida} días</b> para recogerlo en la deixalleria con tu identificación.${data.tipo==='1'?' Recuerda traer la acreditación firmada por la dirección.':''}</p>
+      ${(()=>{ const m = db.material.find(x=>x.id===data.materialId), v = m ? co2De(m)*(Number(data.unidades)||1) : 0; return v ? `<p class="co2">🌱 Reutilizándolo en lugar de comprarlo nuevo evitas <b>≈ ${v} kg de CO2e</b></p>` : ''; })()}`;
     $('#infoDlg').showModal();
   }catch(e){ toast('Error de conexión, inténtalo de nuevo'); }
 });
