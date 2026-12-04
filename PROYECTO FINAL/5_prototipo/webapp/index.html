@@ -292,6 +292,14 @@
   /* ---------- la única animación de la portada ---------- */
   .terrazzo .fleck{transform-box:fill-box;transform-origin:center;animation:caer .7s cubic-bezier(.2,1.25,.4,1) both;animation-delay:calc(var(--d) * 1ms)}
   @keyframes caer{from{opacity:0;transform:translateY(-24px) rotate(-40deg) scale(.4)}}
+  /* después de caer, los trozos de plástico flotan sin parar */
+  .terrazzo .flota{transform-box:fill-box;transform-origin:center;animation:flotar var(--fd) ease-in-out var(--fw) infinite alternate}
+  @keyframes flotar{
+    0%{transform:translate(0,0) rotate(0deg)}
+    50%{transform:translate(calc(var(--fx) * -.6),var(--fy)) rotate(calc(var(--fr) * -.5))}
+    100%{transform:translate(var(--fx),calc(var(--fy) * -.7)) rotate(var(--fr))}
+  }
+  .hero:hover .terrazzo .flota{animation-duration:calc(var(--fd) * .55)}
   @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none !important;transition:none !important} }
 
   /* ---------- móvil ---------- */
@@ -2871,8 +2879,16 @@ function terrazzo(svg, n, seed, hueco){
       const a = giro + k/lados*Math.PI*2, r = tam*(.55 + rnd()*.6);
       return (x + Math.cos(a)*r).toFixed(1) + ',' + (y + Math.sin(a)*r*.8).toFixed(1);
     }).join(' ');
-    const anim = svg.id === 'terrazzo' ? ` class="fleck" style="--d:${Math.round(y/H*500 + rnd()*350)}"` : '';
-    out += `<polygon${anim} points="${pts}" fill="${cols[Math.floor(rnd()*cols.length)]}"/>`;
+    const portada = svg.id === 'terrazzo';
+    const anim = portada ? ` class="fleck" style="--d:${Math.round(y/H*500 + rnd()*350)}"` : '';
+    const poly = `<polygon${anim} points="${pts}" fill="${cols[Math.floor(rnd()*cols.length)]}"/>`;
+    if(portada){
+      // cada trozo flota a su ritmo: los pequeños se mueven más que los grandes
+      const amp = tam > 25 ? 6 : 10 + rnd()*14, sig = () => rnd() < .5 ? -1 : 1;
+      const fx = (sig()*amp*(.5+rnd()*.5)).toFixed(1), fy = (sig()*amp*(.5+rnd()*.5)).toFixed(1);
+      const fr = (sig()*(tam > 25 ? 8 : 15 + rnd()*30)).toFixed(0), fd = (4 + rnd()*5).toFixed(1), fw = (-rnd()*9).toFixed(1);
+      out += `<g class="flota" style="--fx:${fx}px;--fy:${fy}px;--fr:${fr}deg;--fd:${fd}s;--fw:${fw}s">${poly}</g>`;
+    } else out += poly;
     hechas++;
   }
   svg.innerHTML = out;
