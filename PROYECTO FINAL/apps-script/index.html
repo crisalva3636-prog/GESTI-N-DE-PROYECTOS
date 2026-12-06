@@ -292,6 +292,11 @@
   .mat{transition:border-color .15s,transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s}
   .mat .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
   .mat .ic{font-size:1.5rem}
+  .mat .mph{margin:-14px -14px 6px;aspect-ratio:4/3;background:#fff;border-radius:var(--r-card) var(--r-card) 0 0;overflow:hidden;position:relative;border-bottom:1px dashed var(--line)}
+  .mat .mph img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
+  .mat:hover .mph img{transform:scale(1.06) rotate(1deg)}
+  .mat .mph .pill{position:absolute;right:10px;top:10px}
+  .mat{overflow:hidden}
   .mat h4{font-size:.98rem;font-weight:700;line-height:1.25;letter-spacing:-.01em}
   .mat .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
   .mat .pill.p-disponible{background:var(--mint);color:var(--ink)}
@@ -867,6 +872,18 @@
       <div><label>Estado</label><select id="mEstado"><option>Buen estado</option><option>Usado</option><option>Funciona (sin garantía)</option></select></div>
       <div><label>Código</label><input id="mCodigo" placeholder="Se genera si se deja vacío"></div>
       <div class="full"><label>Características básicas</label><textarea id="mDesc" rows="2" placeholder="Medidas, color, modelo…"></textarea></div>
+      <div class="full"><label>Foto del material</label>
+        <div class="fotobox">
+          <div class="fotoprev" id="mFotoPrev">Sin foto</div>
+          <div class="fotoctl">
+            <div class="row">
+              <label class="btn sec small" style="margin:0;cursor:pointer">📷 Hacer o elegir foto<input type="file" id="mFoto" accept="image/*" capture="environment" hidden></label>
+              <button class="btn danger small hidden" type="button" id="mQuitarFoto">Quitar foto</button>
+            </div>
+            <input id="mFotoUrl" type="url" placeholder="…o pega el enlace de una imagen (https://…)">
+          </div>
+        </div>
+      </div>
     </div>
     <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
       <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
@@ -1508,8 +1525,10 @@ function tarjetaMat(m){
       (['disponible','caducado','agotado'].includes(sit) ? `<button type="button" class="sublink del" onclick="retirarMat('${esc(m.id)}')">Darle otra vida</button>` : '') +
       (['retirado','entregado'].includes(sit) ? `<button type="button" class="sublink del" onclick="borrarMat('${esc(m.id)}')">Borrar</button>` : '');
   } else acts = `<button class="btn lime small" onclick="abrirSolicitud('${esc(m.id)}')" ${libre?'':'disabled'}>Solicitar</button>`;
+  const pill = staff?`<span class="pill p-${esc(sit)}">${esc(sit)}</span>`:`<span class="pill p-disponible">${m.cantidad} ud${m.cantidad>1?'s':''}.</span>`;
   return `<div class="mat">
-    <div class="top"><span class="ic">${emoji(m.categoria+' '+m.nombre)}</span>${staff?`<span class="pill p-${esc(sit)}">${esc(sit)}</span>`:`<span class="pill p-disponible">${m.cantidad} ud${m.cantidad>1?'s':''}.</span>`}</div>
+    ${m.foto ? `<div class="mph"><img src="${esc(m.foto)}" alt="${esc(m.nombre)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${pill}</div>`
+             : `<div class="top"><span class="ic">${emoji(m.categoria+' '+m.nombre)}</span>${pill}</div>`}
     <h4>${esc(m.nombre)}</h4>
     <div class="tagrow"><span class="code">${esc(m.codigo)}</span><span class="quedar">Para quedártelo</span></div>
     <div class="meta">${esc(m.categoria)}, ${esc(String(m.estado).toLowerCase())}${staff?'<br>'+m.cantidad+' unidades':''}</div>
@@ -1610,13 +1629,30 @@ function abrirMaterial(id){
   $('#matForm').reset(); $('#mId').value = m ? m.id : '';
   $('#matTitle').textContent = m ? 'Editar material' : 'Añadir material a la bolsa';
   if(m){ $('#mNombre').value=m.nombre; $('#mCatIn').value=m.categoria; $('#mCant').value=m.cantidad; $('#mEstado').value=m.estado; $('#mCodigo').value=m.codigo; $('#mDesc').value=m.descripcion||''; }
+  matFoto = {data:null, quitar:false, actual:(m && m.foto) || ''}; pintarMatFoto();
   $('#matDlg').showModal();
 }
+/* foto del material: mismo funcionamiento que la de los objetos */
+let matFoto = {data:null, quitar:false, actual:''};
+function pintarMatFoto(){
+  const src = matFoto.data || (!matFoto.quitar && ($('#mFotoUrl').value.trim() || matFoto.actual));
+  $('#mFotoPrev').innerHTML = src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Sin foto';
+  $('#mQuitarFoto').classList.toggle('hidden', !src);
+}
+$('#mFoto').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{ matFoto.data = await reducirFoto(f); matFoto.quitar = false; $('#mFotoUrl').value=''; pintarMatFoto(); }
+  catch(err){ toast('No se ha podido leer la imagen'); }
+  e.target.value = '';
+});
+$('#mFotoUrl').addEventListener('input', ()=>{ matFoto.data = null; matFoto.quitar = false; pintarMatFoto(); });
+$('#mQuitarFoto').onclick = ()=>{ matFoto = {data:null, quitar:true, actual:matFoto.actual}; $('#mFotoUrl').value=''; pintarMatFoto(); };
 $('#matDlg').addEventListener('close', ()=>{
   if($('#matDlg').returnValue!=='ok') return;
   const id = $('#mId').value;
   accion('saveMat', { id, nombre:$('#mNombre').value.trim(), categoria:$('#mCatIn').value.trim(), cantidad:$('#mCant').value,
-    estado:$('#mEstado').value, codigo:$('#mCodigo').value.trim(), descripcion:$('#mDesc').value.trim() }, id ? 'Material actualizado' : 'Material añadido a la bolsa');
+    estado:$('#mEstado').value, codigo:$('#mCodigo').value.trim(), descripcion:$('#mDesc').value.trim(),
+    fotoData: matFoto.data || '', fotoUrl: $('#mFotoUrl').value.trim(), quitarFoto: matFoto.quitar }, id ? 'Material actualizado' : 'Material añadido a la bolsa');
 });
 
 /* solicitud pública */

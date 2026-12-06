@@ -20,7 +20,7 @@ const COLS = {
   Reservas:  ['id','itemId','nombre','contacto','telefono','recogida','notas','estado','creada','prestamoId'],
   Usuarios:  ['id','nombre','contacto','telefono','tipo','estado','alta','notas','sancionHasta','retrasos','consentimiento'],
   // Bolsa de material reutilizable (material que se regala)
-  Material:    ['id','codigo','nombre','categoria','cantidad','estado','descripcion','alta','situacion'],
+  Material:    ['id','codigo','nombre','categoria','cantidad','estado','descripcion','alta','situacion','foto'],
   Solicitudes: ['id','codigo','materialId','nombre','contacto','telefono','tipo','entidad','motivo','unidades','creada','estado','ronda','adjudicada','limite','notas'],
   // Taller con cita previa
   Maquinas:    ['id','codigo','nombre','zona','formacion','estado','descripcion'],
@@ -507,7 +507,7 @@ function datosBolsa(completo) {
     // El público solo ve lo que se puede pedir, y nunca datos de otras personas
     material = material.filter(m => m.situacion === 'disponible')
       .map(m => ({ id: m.id, codigo: m.codigo, nombre: m.nombre, categoria: m.categoria, cantidad: m.cantidad,
-                   estado: m.estado, descripcion: m.descripcion, alta: m.alta, solicitudes: m.solicitudes, ordenador: m.ordenador }));
+                   estado: m.estado, descripcion: m.descripcion, alta: m.alta, solicitudes: m.solicitudes, ordenador: m.ordenador, foto: m.foto || '' }));
     return { material };
   }
   return { material, solicitudes: ordenarSolicitudes(sols) };
@@ -597,7 +597,8 @@ function guardarMaterial(d) {
     nombre: d.nombre, categoria: d.categoria,
     cantidad: Math.max(0, parseInt(d.cantidad, 10) || 1),
     estado: d.estado || 'Buen estado', descripcion: d.descripcion || '',
-    alta: actual.alta || hoy(), situacion: actual.situacion || 'disponible'
+    alta: actual.alta || hoy(), situacion: actual.situacion || 'disponible',
+    foto: fotoNueva(d, actual)
   }));
 }
 function cambiarMaterial(id, situacion, renovar) {
@@ -931,7 +932,7 @@ function inventarioInicial() {
   }
   if (!leer('Material').length) {
     MATERIAL_INICIAL.forEach(m => escribir('Material', { id: nuevoId(), codigo: m[0], nombre: m[1], categoria: m[2],
-      cantidad: m[3], estado: m[4], descripcion: m[5], alta: hoy(), situacion: 'disponible' }, -1));
+      cantidad: m[3], estado: m[4], descripcion: m[5], alta: hoy(), situacion: 'disponible', foto: '' }, -1));
     cargado.material = MATERIAL_INICIAL.length;
   }
   return cargado;

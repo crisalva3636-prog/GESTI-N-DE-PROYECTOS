@@ -292,6 +292,11 @@
   .mat{transition:border-color .15s,transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s}
   .mat .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
   .mat .ic{font-size:1.5rem}
+  .mat .mph{margin:-14px -14px 6px;aspect-ratio:4/3;background:#fff;border-radius:var(--r-card) var(--r-card) 0 0;overflow:hidden;position:relative;border-bottom:1px dashed var(--line)}
+  .mat .mph img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
+  .mat:hover .mph img{transform:scale(1.06) rotate(1deg)}
+  .mat .mph .pill{position:absolute;right:10px;top:10px}
+  .mat{overflow:hidden}
   .mat h4{font-size:.98rem;font-weight:700;line-height:1.25;letter-spacing:-.01em}
   .mat .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
   .mat .pill.p-disponible{background:var(--mint);color:var(--ink)}
@@ -867,6 +872,18 @@
       <div><label>Estado</label><select id="mEstado"><option>Buen estado</option><option>Usado</option><option>Funciona (sin garantía)</option></select></div>
       <div><label>Código</label><input id="mCodigo" placeholder="Se genera si se deja vacío"></div>
       <div class="full"><label>Características básicas</label><textarea id="mDesc" rows="2" placeholder="Medidas, color, modelo…"></textarea></div>
+      <div class="full"><label>Foto del material</label>
+        <div class="fotobox">
+          <div class="fotoprev" id="mFotoPrev">Sin foto</div>
+          <div class="fotoctl">
+            <div class="row">
+              <label class="btn sec small" style="margin:0;cursor:pointer">📷 Hacer o elegir foto<input type="file" id="mFoto" accept="image/*" capture="environment" hidden></label>
+              <button class="btn danger small hidden" type="button" id="mQuitarFoto">Quitar foto</button>
+            </div>
+            <input id="mFotoUrl" type="url" placeholder="…o pega el enlace de una imagen (https://…)">
+          </div>
+        </div>
+      </div>
     </div>
     <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
       <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
@@ -1037,7 +1054,7 @@ const COLS = {
   Reservas:  ['id','itemId','nombre','contacto','telefono','recogida','notas','estado','creada','prestamoId'],
   Usuarios:  ['id','nombre','contacto','telefono','tipo','estado','alta','notas','sancionHasta','retrasos','consentimiento'],
   // Bolsa de material reutilizable (material que se regala)
-  Material:    ['id','codigo','nombre','categoria','cantidad','estado','descripcion','alta','situacion'],
+  Material:    ['id','codigo','nombre','categoria','cantidad','estado','descripcion','alta','situacion','foto'],
   Solicitudes: ['id','codigo','materialId','nombre','contacto','telefono','tipo','entidad','motivo','unidades','creada','estado','ronda','adjudicada','limite','notas'],
   // Taller con cita previa
   Maquinas:    ['id','codigo','nombre','zona','formacion','estado','descripcion'],
@@ -1524,7 +1541,7 @@ function datosBolsa(completo) {
     // El público solo ve lo que se puede pedir, y nunca datos de otras personas
     material = material.filter(m => m.situacion === 'disponible')
       .map(m => ({ id: m.id, codigo: m.codigo, nombre: m.nombre, categoria: m.categoria, cantidad: m.cantidad,
-                   estado: m.estado, descripcion: m.descripcion, alta: m.alta, solicitudes: m.solicitudes, ordenador: m.ordenador }));
+                   estado: m.estado, descripcion: m.descripcion, alta: m.alta, solicitudes: m.solicitudes, ordenador: m.ordenador, foto: m.foto || '' }));
     return { material };
   }
   return { material, solicitudes: ordenarSolicitudes(sols) };
@@ -1614,7 +1631,8 @@ function guardarMaterial(d) {
     nombre: d.nombre, categoria: d.categoria,
     cantidad: Math.max(0, parseInt(d.cantidad, 10) || 1),
     estado: d.estado || 'Buen estado', descripcion: d.descripcion || '',
-    alta: actual.alta || hoy(), situacion: actual.situacion || 'disponible'
+    alta: actual.alta || hoy(), situacion: actual.situacion || 'disponible',
+    foto: fotoNueva(d, actual)
   }));
 }
 function cambiarMaterial(id, situacion, renovar) {
@@ -1948,7 +1966,7 @@ function inventarioInicial() {
   }
   if (!leer('Material').length) {
     MATERIAL_INICIAL.forEach(m => escribir('Material', { id: nuevoId(), codigo: m[0], nombre: m[1], categoria: m[2],
-      cantidad: m[3], estado: m[4], descripcion: m[5], alta: hoy(), situacion: 'disponible' }, -1));
+      cantidad: m[3], estado: m[4], descripcion: m[5], alta: hoy(), situacion: 'disponible', foto: '' }, -1));
     cargado.material = MATERIAL_INICIAL.length;
   }
   return cargado;
@@ -1957,12 +1975,19 @@ function inventarioInicial() {
   /* ======================================================================== */
 
   /* ---------- primera vez: hojas, inventario y fotos ---------- */
-  const FOTOS = {"COC-001": "../../inventario/fotos/COC-001_horno-electrico-de-sobremesa.jpg", "COC-002": "../../inventario/fotos/COC-002_grill-electrico-braun-multigrill-con-pla.jpg", "COC-003": "../../inventario/fotos/COC-003_microondas-klarstein-retro-crema.jpg", "COC-004": "../../inventario/fotos/COC-004_microondas-negro.jpg", "COS-001": "../../inventario/fotos/COS-001_maquina-de-coser-viola-pret-a-porter-34.jpg", "DEP-001": "../../inventario/fotos/DEP-001_patines-en-linea-con-bolsa-varias-tallas.jpg", "DEP-002": "../../inventario/fotos/DEP-002_botas-de-esqui-atomic-hawx-magna-75-vari.jpg", "DEP-003": "../../inventario/fotos/DEP-003_esquis-de-travesia-blizzard-zero-g-appro.jpg", "DEP-004": "../../inventario/fotos/DEP-004_patinete-plegable-kesser-racer-pro.jpg", "ELE-001": "../../inventario/fotos/ELE-001_impresora-laser-brother-hl-1212w.jpg", "FIE-001": "../../inventario/fotos/FIE-001_lote-de-vasos-de-plastico-reutilizables.jpg", "LAB-001": "../../inventario/fotos/LAB-001_contenedor-para-objetos-punzantes-10-l.jpg", "LIM-001": "../../inventario/fotos/LIM-001_aspiradora-de-trineo.jpg", "LIM-002": "../../inventario/fotos/LIM-002_centro-de-planchado-rowenta.jpg", "PRE-001": "../../inventario/fotos/PRE-001_proyector-de-diapositivas.jpg", "PRE-002": "../../inventario/fotos/PRE-002_proyector-de-diapositivas-kodak-carousel.jpg", "PRE-003": "../../inventario/fotos/PRE-003_retroproyector-3m-con-carro.jpg", "PRE-004": "../../inventario/fotos/PRE-004_pizarra-blanca-magnetica.jpg", "PRE-005": "../../inventario/fotos/PRE-005_pantalla-de-proyeccion-enrollable-con-fu.jpg", "SEG-001": "../../inventario/fotos/SEG-001_guantes-de-trabajo-tallas-s-m-y-l.jpg", "SEG-002": "../../inventario/fotos/SEG-002_gafas-de-proteccion.jpg", "SEG-003": "../../inventario/fotos/SEG-003_protectores-auditivos-orejeras.jpg", "SEG-004": "../../inventario/fotos/SEG-004_cubrecalzado-con-puntera-de-seguridad.jpg", "VIA-001": "../../inventario/fotos/VIA-001_maleta-de-cabina-travelite-roja.jpg"};
+  const FOTOS = {"B-0001": "../../inventario/fotos/B-0001_escritorio-en-l-con-cajonera.jpg", "B-0002": "../../inventario/fotos/B-0002_mesa-de-escritorio-roble-rivoli.jpg", "B-0003": "../../inventario/fotos/B-0003_mesa-de-escritorio-blanca-rivoli.jpg", "B-0004": "../../inventario/fotos/B-0004_ordenador-de-sobremesa-torre.jpg", "B-0005": "../../inventario/fotos/B-0005_kit-teclado-y-raton-con-cable.jpg", "B-0006": "../../inventario/fotos/B-0006_cable-de-alimentacion.jpg", "B-0007": "../../inventario/fotos/B-0007_sillon-de-oficina-marron-giratorio.jpg", "B-0008": "../../inventario/fotos/B-0008_estanteria-de-6-cubos.jpg", "B-0009": "../../inventario/fotos/B-0009_vitrina-baja-con-puertas-de-cristal.jpg", "B-0010": "../../inventario/fotos/B-0010_mesita-de-noche-de-2-cajones.jpg", "B-0011": "../../inventario/fotos/B-0011_silla-de-oficina-negra-con-ruedas.jpg", "B-0012": "../../inventario/fotos/B-0012_silla-de-reuniones-apilable-naranja.jpg", "B-0013": "../../inventario/fotos/B-0013_silla-de-reuniones-apilable-azul.jpg", "COC-001": "../../inventario/fotos/COC-001_horno-electrico-de-sobremesa.jpg", "COC-002": "../../inventario/fotos/COC-002_grill-electrico-braun-multigrill-con-pla.jpg", "COC-003": "../../inventario/fotos/COC-003_microondas-klarstein-retro-crema.jpg", "COC-004": "../../inventario/fotos/COC-004_microondas-negro.jpg", "COS-001": "../../inventario/fotos/COS-001_maquina-de-coser-viola-pret-a-porter-34.jpg", "DEP-001": "../../inventario/fotos/DEP-001_patines-en-linea-con-bolsa-varias-tallas.jpg", "DEP-002": "../../inventario/fotos/DEP-002_botas-de-esqui-atomic-hawx-magna-75-vari.jpg", "DEP-003": "../../inventario/fotos/DEP-003_esquis-de-travesia-blizzard-zero-g-appro.jpg", "DEP-004": "../../inventario/fotos/DEP-004_patinete-plegable-kesser-racer-pro.jpg", "ELE-001": "../../inventario/fotos/ELE-001_impresora-laser-brother-hl-1212w.jpg", "FIE-001": "../../inventario/fotos/FIE-001_lote-de-vasos-de-plastico-reutilizables.jpg", "LAB-001": "../../inventario/fotos/LAB-001_contenedor-para-objetos-punzantes-10-l.jpg", "LIM-001": "../../inventario/fotos/LIM-001_aspiradora-de-trineo.jpg", "LIM-002": "../../inventario/fotos/LIM-002_centro-de-planchado-rowenta.jpg", "PRE-001": "../../inventario/fotos/PRE-001_proyector-de-diapositivas.jpg", "PRE-002": "../../inventario/fotos/PRE-002_proyector-de-diapositivas-kodak-carousel.jpg", "PRE-003": "../../inventario/fotos/PRE-003_retroproyector-3m-con-carro.jpg", "PRE-004": "../../inventario/fotos/PRE-004_pizarra-blanca-magnetica.jpg", "PRE-005": "../../inventario/fotos/PRE-005_pantalla-de-proyeccion-enrollable-con-fu.jpg", "SEG-001": "../../inventario/fotos/SEG-001_guantes-de-trabajo-tallas-s-m-y-l.jpg", "SEG-002": "../../inventario/fotos/SEG-002_gafas-de-proteccion.jpg", "SEG-003": "../../inventario/fotos/SEG-003_protectores-auditivos-orejeras.jpg", "SEG-004": "../../inventario/fotos/SEG-004_cubrecalzado-con-puntera-de-seguridad.jpg", "VIA-001": "../../inventario/fotos/VIA-001_maleta-de-cabina-travelite-roja.jpg"};
   function iniciar() {
     setup();
     leer('Objetos').forEach(o => { if (FOTOS[o.codigo]) { o.foto = FOTOS[o.codigo]; escribir('Objetos', o); } });
+    leer('Material').forEach(m => { if (FOTOS[m.codigo]) { m.foto = FOTOS[m.codigo]; escribir('Material', m); } });
   }
   if (nuevo) { iniciar(); guardar(); }
+  else {
+    let cambio = false;
+    hoja('Material'); // añade la columna foto si los datos guardados eran de una versión anterior
+    leer('Material').forEach(m => { if (!m.foto && FOTOS[m.codigo]) { m.foto = FOTOS[m.codigo]; escribir('Material', m); cambio = true; } });
+    if (cambio) guardar();
+  }
 
   /* ---------- google.script.run: la web llama a estas funciones ---------- */
   const API = { apiPublico, apiPersonal, apiReservar, apiSolicitarMaterial, apiCitaTaller, apiCancelarCita };
@@ -2565,8 +2590,10 @@ function tarjetaMat(m){
       (['disponible','caducado','agotado'].includes(sit) ? `<button type="button" class="sublink del" onclick="retirarMat('${esc(m.id)}')">Darle otra vida</button>` : '') +
       (['retirado','entregado'].includes(sit) ? `<button type="button" class="sublink del" onclick="borrarMat('${esc(m.id)}')">Borrar</button>` : '');
   } else acts = `<button class="btn lime small" onclick="abrirSolicitud('${esc(m.id)}')" ${libre?'':'disabled'}>Solicitar</button>`;
+  const pill = staff?`<span class="pill p-${esc(sit)}">${esc(sit)}</span>`:`<span class="pill p-disponible">${m.cantidad} ud${m.cantidad>1?'s':''}.</span>`;
   return `<div class="mat">
-    <div class="top"><span class="ic">${emoji(m.categoria+' '+m.nombre)}</span>${staff?`<span class="pill p-${esc(sit)}">${esc(sit)}</span>`:`<span class="pill p-disponible">${m.cantidad} ud${m.cantidad>1?'s':''}.</span>`}</div>
+    ${m.foto ? `<div class="mph"><img src="${esc(m.foto)}" alt="${esc(m.nombre)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">${pill}</div>`
+             : `<div class="top"><span class="ic">${emoji(m.categoria+' '+m.nombre)}</span>${pill}</div>`}
     <h4>${esc(m.nombre)}</h4>
     <div class="tagrow"><span class="code">${esc(m.codigo)}</span><span class="quedar">Para quedártelo</span></div>
     <div class="meta">${esc(m.categoria)}, ${esc(String(m.estado).toLowerCase())}${staff?'<br>'+m.cantidad+' unidades':''}</div>
@@ -2667,13 +2694,30 @@ function abrirMaterial(id){
   $('#matForm').reset(); $('#mId').value = m ? m.id : '';
   $('#matTitle').textContent = m ? 'Editar material' : 'Añadir material a la bolsa';
   if(m){ $('#mNombre').value=m.nombre; $('#mCatIn').value=m.categoria; $('#mCant').value=m.cantidad; $('#mEstado').value=m.estado; $('#mCodigo').value=m.codigo; $('#mDesc').value=m.descripcion||''; }
+  matFoto = {data:null, quitar:false, actual:(m && m.foto) || ''}; pintarMatFoto();
   $('#matDlg').showModal();
 }
+/* foto del material: mismo funcionamiento que la de los objetos */
+let matFoto = {data:null, quitar:false, actual:''};
+function pintarMatFoto(){
+  const src = matFoto.data || (!matFoto.quitar && ($('#mFotoUrl').value.trim() || matFoto.actual));
+  $('#mFotoPrev').innerHTML = src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : 'Sin foto';
+  $('#mQuitarFoto').classList.toggle('hidden', !src);
+}
+$('#mFoto').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{ matFoto.data = await reducirFoto(f); matFoto.quitar = false; $('#mFotoUrl').value=''; pintarMatFoto(); }
+  catch(err){ toast('No se ha podido leer la imagen'); }
+  e.target.value = '';
+});
+$('#mFotoUrl').addEventListener('input', ()=>{ matFoto.data = null; matFoto.quitar = false; pintarMatFoto(); });
+$('#mQuitarFoto').onclick = ()=>{ matFoto = {data:null, quitar:true, actual:matFoto.actual}; $('#mFotoUrl').value=''; pintarMatFoto(); };
 $('#matDlg').addEventListener('close', ()=>{
   if($('#matDlg').returnValue!=='ok') return;
   const id = $('#mId').value;
   accion('saveMat', { id, nombre:$('#mNombre').value.trim(), categoria:$('#mCatIn').value.trim(), cantidad:$('#mCant').value,
-    estado:$('#mEstado').value, codigo:$('#mCodigo').value.trim(), descripcion:$('#mDesc').value.trim() }, id ? 'Material actualizado' : 'Material añadido a la bolsa');
+    estado:$('#mEstado').value, codigo:$('#mCodigo').value.trim(), descripcion:$('#mDesc').value.trim(),
+    fotoData: matFoto.data || '', fotoUrl: $('#mFotoUrl').value.trim(), quitarFoto: matFoto.quitar }, id ? 'Material actualizado' : 'Material añadido a la bolsa');
 });
 
 /* solicitud pública */

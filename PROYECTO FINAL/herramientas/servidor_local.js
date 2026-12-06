@@ -88,8 +88,15 @@
   function iniciar() {
     setup();
     leer('Objetos').forEach(o => { if (FOTOS[o.codigo]) { o.foto = FOTOS[o.codigo]; escribir('Objetos', o); } });
+    leer('Material').forEach(m => { if (FOTOS[m.codigo]) { m.foto = FOTOS[m.codigo]; escribir('Material', m); } });
   }
   if (nuevo) { iniciar(); guardar(); }
+  else {
+    let cambio = false;
+    hoja('Material'); // añade la columna foto si los datos guardados eran de una versión anterior
+    leer('Material').forEach(m => { if (!m.foto && FOTOS[m.codigo]) { m.foto = FOTOS[m.codigo]; escribir('Material', m); cambio = true; } });
+    if (cambio) guardar();
+  }
 
   /* ---------- google.script.run: la web llama a estas funciones ---------- */
   const API = { apiPublico, apiPersonal, apiReservar, apiSolicitarMaterial, apiCitaTaller, apiCancelarCita };
