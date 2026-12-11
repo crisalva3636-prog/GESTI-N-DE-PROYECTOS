@@ -146,6 +146,11 @@
   .imp-lista .tipo.prestamo{background:var(--cobalt-soft,#E4E8FF);color:var(--cobalt)} .imp-lista .tipo.bolsa{background:var(--mint-soft);color:var(--mint-ink)}
   .imp-lista .val{text-align:right;font-weight:700;font-size:.9rem;line-height:1.35;font-variant-numeric:tabular-nums}
   .imp-lista .val small{display:block;font-weight:600;color:var(--muted)}
+  .imp-mini{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+  .imp-mini span{border-radius:14px;padding:8px 12px;font-size:.84rem;font-weight:600;color:var(--ink)}
+  .imp-mini b{display:block;font:800 1.15rem var(--display)}
+  .imp-mini .v{background:var(--mint)} .imp-mini .e{background:var(--yellow)} .imp-mini .o{background:var(--pink)}
+  td .impcel{white-space:nowrap;font-size:.86rem;font-weight:600}
   .imp-dos{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   .imp-parte{border-radius:20px;padding:18px;border:1.5px solid var(--ink);background:var(--card)}
   .imp-parte h3{margin:0 0 4px;font-family:var(--display);font-size:1rem}
@@ -603,7 +608,7 @@
             </select>
           </div>
           <div class="tablewrap"><table>
-            <thead><tr><th>Nombre</th><th>Contacto</th><th>Tipo</th><th>Préstamos</th><th>Activos</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Contacto</th><th>Tipo</th><th>Préstamos</th><th>Activos</th><th>Impacto</th><th>Estado</th><th></th></tr></thead>
             <tbody id="userTabla"></tbody>
           </table></div>
           <p class="meta">Las fichas se crean solas al registrar un préstamo. Las personas bloqueadas no pueden reservar ni llevarse objetos.</p>
@@ -1199,6 +1204,34 @@ function renderImpacto(){
         <div class="pista" style="--w:${w}%"><div class="relleno" style="width:${w}%"></div><span class="v">${kgTxt(f.kg)} CO2e</span></div></div>`; }).join('')
     : '<div class="empty">Aún no se ha prestado ni recogido nada. En cuanto el CircuLab haga el primer préstamo, aquí verás qué cosas ahorran más.</div>';
 }
+// impacto de una persona a partir de los datos del personal (préstamos y material recogido)
+function impactoDe(contacto){
+  const c = norm(contacto);
+  const filas = db.prestamos.filter(p=>norm(p.contacto)===c).map(p=>{ const o = db.items.find(i=>i.id===p.itemId) || {}; return {codigo:o.codigo, categoria:o.categoria, n:1}; });
+  let bolsa = 0;
+  (db.solicitudes||[]).filter(x=>x.estado==='recogida' && norm(x.contacto)===c).forEach(x=>{
+    const m = db.material.find(y=>y.id===x.materialId) || {}; const n = Number(x.unidades)||1; bolsa += n;
+    filas.push({codigo:m.codigo, categoria:m.categoria, n});
+  });
+  return Object.assign(sumaImpacto(filas), {bolsa});
+}
+// «Mi impacto» se vuelve a consultar al entrar en la sección o cuando cambian los datos
+let miImpactoDe = null, miImpactoT = null;
+async function consultarMiImpacto(contacto, avisar){
+  if(!configurado() || !contacto) return;
+  try{
+    const r = await llamar('apiMiImpacto', {contacto});
+    if(!r.ok){ if(avisar) toast('⚠️ ' + r.error); return; }
+    miImpactoDe = contacto;
+    try{ localStorage.setItem('circulab-yo', contacto); }catch(_){}
+    pintarMiImpacto(r.lista);
+  }catch(err){ if(avisar) toast('No se ha podido consultar tu impacto'); }
+}
+function refrescarMiImpacto(){
+  if(tabActual !== 'miimpacto' || !miImpactoDe) return;
+  clearTimeout(miImpactoT); miImpactoT = setTimeout(()=>consultarMiImpacto(miImpactoDe, false), 150);
+}
+
 function pintarMiImpacto(lista){
   const filas = lista.map(x => ({...x, n: x.unidades || 1}));
   const t = sumaImpacto(filas);
@@ -1213,21 +1246,11 @@ function pintarMiImpacto(lista){
       <div class="val">🌱 ${kgTxt(co2De(x)*x.n)}<small>💶 ${nf(precioDe(x)*x.n)} €</small></div></li>`).join('');
   $('#impHistCard').classList.remove('hidden');
 }
-$('#impForm').onsubmit = async e => {
-  e.preventDefault();
-  const contacto = $('#impContacto').value.trim();
-  if(!configurado()) return;
-  try{
-    const r = await llamar('apiMiImpacto', {contacto});
-    if(!r.ok){ toast('⚠️ ' + r.error); return; }
-    try{ localStorage.setItem('circulab-yo', contacto); }catch(_){}
-    pintarMiImpacto(r.lista);
-  }catch(err){ toast('No se ha podido consultar tu impacto'); }
-};
-try{ const yo = localStorage.getItem('circulab-yo'); if(yo) $('#impContacto').value = yo; }catch(_){}
+$('#impForm').onsubmit = e => { e.preventDefault(); consultarMiImpacto($('#impContacto').value.trim(), true); };
+try{ const yo = localStorage.getItem('circulab-yo'); if(yo){ $('#impContacto').value = yo; miImpactoDe = yo; } }catch(_){}
 
 function render(){
-  renderImpacto();
+  renderImpacto(); refrescarMiImpacto();
   document.querySelectorAll('.staff').forEach(el=>el.classList.toggle('hidden', !staff));
   document.querySelectorAll('.staffOff').forEach(el=>el.classList.toggle('hidden', staff));
   $('#loginLbl').textContent = staff ? 'Salir del modo personal' : 'Acceso del personal';
@@ -1354,11 +1377,12 @@ function renderUsuarios(){
     <td>${esc(u.contacto)}${u.telefono?'<br><span class="meta">'+esc(u.telefono)+'</span>':''}</td>
     <td>${esc(u.tipo||'—')}</td><td>${s.total}</td>
     <td>${s.activos}${s.retraso?` <span class="badge none">${s.retraso} con retraso</span>`:''}</td>
+    <td>${(()=>{ const t = impactoDe(u.contacto); return t.n ? `<span class="impcel">🌱 ${kgTxt(t.kg)}<br>💶 ${nf(t.eur)} €</span>` : '<span class="meta">—</span>'; })()}</td>
     <td><span class="pill p-${u.estado==='bloqueado'?'bloqueado':'activo'}">${u.estado==='bloqueado'?'bloqueado':'activo'}</span>${sancionActiva(u)?`<br><span class="pill p-bloqueado" style="margin-top:4px">Sin reservas hasta el ${fmt(u.sancionHasta)}</span>`:''}${Number(u.retrasos)>0?`<br><span class="meta">${u.retrasos} devolución${u.retrasos>1?'es':''} tarde</span>`:''}</td>
     <td><div class="rowacts">${sancionActiva(u)?`<button class="btn sec small" onclick="quitarSancion('${esc(u.id)}')">Quitar penalización</button>`:''}
       <button class="btn sec small" onclick="bloquear('${esc(u.id)}')">${u.estado==='bloqueado'?'Desbloquear':'Bloquear'}</button>
       <button class="btn danger small" onclick="borrarUsuario('${esc(u.id)}')">Eliminar</button></div></td></tr>`).join('')
-    : `<tr><td colspan="7" class="empty">${db.usuarios.length?'Nadie coincide con la búsqueda.':'Aún no hay usuarios: se crearán al registrar el primer préstamo.'}</td></tr>`;
+    : `<tr><td colspan="8" class="empty">${db.usuarios.length?'Nadie coincide con la búsqueda.':'Aún no hay usuarios: se crearán al registrar el primer préstamo.'}</td></tr>`;
 }
 
 function contar(){
@@ -1398,6 +1422,7 @@ function irA(tab, modo){
   if(tab !== tabActual || modo === 'replace') guardarPaso(tab, modo || 'push');
   tabActual = tab;
   $('#volver').hidden = tab === 'resumen';
+  if(tab === 'miimpacto') refrescarMiImpacto();
   document.querySelectorAll('.nav[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+tab));
   $('#crumb').textContent = TITULOS[tab] || '';
@@ -1622,7 +1647,9 @@ function abrirUsuario(id){
   if(u){
     const s = statsUsuario(u), hoy = hoyLocal();
     const res = db.reservas.filter(r=>norm(r.contacto)===norm(u.contacto));
-    $('#uHist').innerHTML = `<b>Historial · ${s.total} préstamos${res.length?' · '+res.length+' reservas':''}</b>` +
+    const t = impactoDe(u.contacto);
+    $('#uHist').innerHTML = `<b>Su impacto</b><div class="imp-mini"><span class="v"><b>${kgTxt(t.kg)}</b>CO2e evitado</span><span class="e"><b>${nf(t.eur)} €</b>ahorrados</span><span class="o"><b>${nf(t.n)}</b>${t.n===1?'cosa sin comprar':'cosas sin comprar'}</span></div>` +
+      `<b>Historial · ${s.total} préstamos${res.length?' · '+res.length+' reservas':''}${t.bolsa?' · '+t.bolsa+' ud. de la bolsa':''}</b>` +
       (s.ps.length ? [...s.ps].sort((a,b)=>b.salida.localeCompare(a.salida)).map(p=>`<div>${esc(nombreObj(p.itemId))} · ${fmt(p.salida)} → ${
         p.devuelto ? 'devuelto '+fmt(p.devuelto)+(Number(p.retraso)>0?` <span class="badge none">${p.retraso} días tarde</span>`:'') : (p.devolucion<hoy ? '<span class="badge none">vence '+fmt(p.devolucion)+'</span>' : 'hasta '+fmt(p.devolucion))}</div>`).join('')
         : '<div class="meta">Todavía no ha pedido nada.</div>');
