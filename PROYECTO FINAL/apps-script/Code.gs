@@ -181,10 +181,11 @@ function datos(completo) {
   const taller = datosTaller(completo);
   reglas.taller = { franjas: FRANJAS, dias: TALLER_DIAS, aforo: TALLER_AFORO, maxPersonas: TALLER_MAX_PERSONAS,
                     antelacion: TALLER_ANTELACION, penalNoPresentado: TALLER_PENAL_NO_PRESENTADO };
+  const impacto = impactoGlobal(items, prestamos);
   // La consulta pública NUNCA incluye datos personales
   if (!completo) return { ok: true, staff: false, items, reglas, material: bolsa.material,
-                          maquinas: taller.maquinas, ocupacionTaller: taller.ocupacion };
-  return { ok: true, staff: true, items, prestamos, reservas, usuarios: leer('Usuarios'), reglas,
+                          maquinas: taller.maquinas, ocupacionTaller: taller.ocupacion, impacto };
+  return { ok: true, staff: true, items, prestamos, reservas, usuarios: leer('Usuarios'), reglas, impacto,
            material: bolsa.material, solicitudes: bolsa.solicitudes,
            maquinas: taller.maquinas, ocupacionTaller: taller.ocupacion, citas: taller.citas };
 }
@@ -837,6 +838,52 @@ function apiCancelarCita(d) {
     return { ok: false, error: err.message };
   } finally {
     lock.releaseLock();
+  }
+}
+
+/* ---------- impacto: lo que se ha dejado de comprar gracias al CircuLab ----------
+   Cuenta los préstamos registrados y el material de la bolsa que se ha recogido.
+   La web calcula el CO2e y el dinero con las cifras aproximadas de cada producto. */
+function impactoGlobal(items, prestamos) {
+  items = items || leer('Objetos'); prestamos = prestamos || leer('Prestamos');
+  const porObjeto = {}, porMaterial = {}, personas = {};
+  prestamos.forEach(p => { porObjeto[p.itemId] = (porObjeto[p.itemId] || 0) + 1; personas[norm(p.contacto)] = 1; });
+  leer('Solicitudes').filter(x => x.estado === 'recogida').forEach(x => {
+    porMaterial[x.materialId] = (porMaterial[x.materialId] || 0) + (Number(x.unidades) || 1); personas[norm(x.contacto)] = 1;
+  });
+  const objetos = {}; items.forEach(i => objetos[i.id] = i);
+  const material = {}; leer('Material').forEach(m => material[m.id] = m);
+  const ficha = (o, n) => ({ codigo: o ? o.codigo : '', nombre: o ? o.nombre : 'Objeto dado de baja', categoria: o ? o.categoria : '', n: n });
+  return {
+    prestamos: Object.keys(porObjeto).map(id => ficha(objetos[id], porObjeto[id])),
+    reutilizado: Object.keys(porMaterial).map(id => ficha(material[id], porMaterial[id])),
+    personas: Object.keys(personas).filter(Boolean).length   // solo el número, nunca quién
+  };
+}
+
+// «Mi impacto»: lo que ha ahorrado una persona, buscando por su email o NIU
+function apiMiImpacto(d) {
+  try {
+    const contacto = String((d || {}).contacto || '').trim().slice(0, 80);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contacto) && !/^\d{6,8}$/.test(contacto)) throw new Error('Escribe un email o un NIU válido');
+    const c = norm(contacto);
+    const objetos = {}; leer('Objetos').forEach(i => objetos[i.id] = i);
+    const material = {}; leer('Material').forEach(m => material[m.id] = m);
+    const lista = [];
+    leer('Prestamos').filter(p => norm(p.contacto) === c).forEach(p => {
+      const o = objetos[p.itemId] || {};
+      lista.push({ tipo: 'prestamo', codigo: o.codigo || '', nombre: o.nombre || 'Objeto dado de baja', categoria: o.categoria || '',
+                   fecha: p.salida, unidades: 1, devuelto: !!p.devuelto });
+    });
+    leer('Solicitudes').filter(x => x.estado === 'recogida' && norm(x.contacto) === c).forEach(x => {
+      const m = material[x.materialId] || {};
+      lista.push({ tipo: 'bolsa', codigo: m.codigo || '', nombre: m.nombre || 'Material', categoria: m.categoria || '',
+                   fecha: x.adjudicada || x.creada, unidades: Number(x.unidades) || 1 });
+    });
+    lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+    return { ok: true, lista };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
 }
 

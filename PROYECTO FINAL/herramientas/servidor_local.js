@@ -99,7 +99,7 @@
   }
 
   /* ---------- google.script.run: la web llama a estas funciones ---------- */
-  const API = { apiPublico, apiPersonal, apiReservar, apiSolicitarMaterial, apiCitaTaller, apiCancelarCita };
+  const API = { apiPublico, apiPersonal, apiReservar, apiSolicitarMaterial, apiCitaTaller, apiCancelarCita, apiMiImpacto };
   const copia = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   window.google = { script: { get run() {
     let ok = () => {}, ko = () => {};

@@ -44,6 +44,7 @@
   .nav.active{background:var(--cobalt);color:#fff;font-weight:600}
   .nav[data-tab="bolsa"].active{background:var(--mint);color:var(--ink)}
   .nav[data-tab="taller"].active{background:var(--tangerine);color:var(--ink)}
+  .nav[data-tab="miimpacto"].active,.nav[data-tab="impacto"].active{background:var(--yellow);color:var(--ink)}
   .navbadge{margin-left:auto;background:var(--tangerine);color:var(--ink);border-radius:999px;font-size:.72rem;font-weight:700;padding:1px 8px}
   .side .spacer{flex:1;min-height:16px}
   .together{margin-top:12px;border-radius:var(--r-card);padding:58px 14px 14px;position:relative;overflow:hidden;color:var(--ink);background:#fff}
@@ -117,6 +118,45 @@
   .stat:nth-child(4){background:var(--pink);color:var(--ink);--rot:1.6deg}
   .stat b{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,3.2vw,2.6rem);line-height:1;letter-spacing:-.03em}
   .stat span{font-size:.92rem;font-weight:600;line-height:1.3}
+
+  /* ---------- impacto (estilo «tu impacto» de las apps de ahorro) ---------- */
+  .imp-hero{background:var(--ink);color:#fff;border-radius:28px;padding:26px;margin-bottom:18px;position:relative;overflow:hidden}
+  .imp-hero h2{color:#fff;margin:0 0 6px;font-size:clamp(1.4rem,3vw,2rem)}
+  .imp-hero p{color:#C9CCE6;margin:0 0 16px;max-width:60ch}
+  .imp-busca{display:flex;gap:8px;flex-wrap:wrap;max-width:560px}
+  .imp-busca input{flex:1 1 240px;border-radius:999px;border:none;padding:12px 18px;font:inherit;color:var(--ink);background:#fff}
+  .imp-busca .btn{border-radius:999px;background:var(--yellow);color:var(--ink)}
+  .imp-num{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+  .imp-num.cinco{grid-template-columns:repeat(5,1fr)}
+  .imp-t{border-radius:22px;padding:18px;color:var(--ink);transform:rotate(var(--rot,0deg));transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+  .imp-t:hover{transform:rotate(0) translateY(-3px)}
+  .imp-t .ico{font-size:1.4rem}
+  .imp-t b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3.4vw,2.6rem);line-height:1.05;letter-spacing:-.03em;margin:6px 0 4px}
+  .imp-t span{font-size:.9rem;font-weight:600}
+  .imp-num.cinco .imp-t b{font-size:clamp(1.4rem,2.3vw,2.1rem);white-space:nowrap}
+  .imp-t.verde{background:var(--mint);--rot:-1.2deg} .imp-t.eur{background:var(--yellow);--rot:1deg}
+  .imp-t.obj{background:var(--pink);--rot:-.6deg} .imp-t.azul{background:var(--cobalt);color:#fff;--rot:.8deg} .imp-t.claro{background:#fff;--rot:-1deg}
+  .imp-nota{font-size:.82rem;color:var(--muted);margin:10px 2px 0}
+  .imp-hero .imp-nota{color:#A9ADCF}
+  .imp-lista{list-style:none;margin:0;padding:0}
+  .imp-lista li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .imp-lista li:last-child{border-bottom:none}
+  .imp-lista .em{font-size:1.5rem;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--soft)}
+  .imp-lista .tipo{font-size:.8rem;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px}
+  .imp-lista .tipo.prestamo{background:var(--cobalt-soft,#E4E8FF);color:var(--cobalt)} .imp-lista .tipo.bolsa{background:var(--mint-soft);color:var(--mint-ink)}
+  .imp-lista .val{text-align:right;font-weight:700;font-size:.9rem;line-height:1.35;font-variant-numeric:tabular-nums}
+  .imp-lista .val small{display:block;font-weight:600;color:var(--muted)}
+  .imp-dos{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .imp-parte{border-radius:20px;padding:18px;border:1.5px solid var(--ink);background:var(--card)}
+  .imp-parte h3{margin:0 0 4px;font-family:var(--display);font-size:1rem}
+  .imp-parte .cifras{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
+  .imp-parte .cifras div{font-size:.86rem;color:var(--muted)} .imp-parte .cifras b{display:block;font:800 1.3rem var(--display);color:var(--ink)}
+  .imp-barras{display:grid;gap:10px;margin-top:8px}
+  .imp-barra{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:12px;align-items:center;font-size:.9rem}
+  .imp-barra .pista{background:var(--soft);border-radius:999px;height:14px;position:relative}
+  .imp-barra .relleno{background:var(--mint);height:100%;border-radius:999px;min-width:6px}
+  .imp-barra .v{position:absolute;left:calc(var(--w) + 8px);top:50%;transform:translateY(-50%);font-weight:700;font-size:.82rem;white-space:nowrap}
+  @media (max-width: 900px){ .imp-num,.imp-num.cinco{grid-template-columns:1fr 1fr} .imp-dos{grid-template-columns:1fr} .imp-barra{grid-template-columns:1fr} }
 
   /* ---------- cinta en movimiento ---------- */
   .cinta{background:var(--ink);color:#fff;border-radius:999px;overflow:hidden;margin:-8px 0 26px;padding:12px 0;transform:rotate(-1deg)}
@@ -392,6 +432,9 @@
       <button class="nav" data-tab="bolsa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="m10 14 2 2 3-4"/></svg><span class="lbl-l">Material para quedarse</span><span class="lbl-s">Bolsa</span><span class="navbadge hidden" id="bolsaBadge"></span></button>
       <h6 class="navsep">Taller (cita previa)</h6>
       <button class="nav" data-tab="taller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="lbl-l">Reservar el taller</span><span class="lbl-s">Taller</span><span class="navbadge hidden" id="tallerBadge"></span></button>
+      <h6 class="navsep">Impacto</h6>
+      <button class="nav" data-tab="miimpacto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.2-6"/></svg><span class="lbl-l">Mi impacto</span><span class="lbl-s">Mi impacto</span></button>
+      <button class="nav" data-tab="impacto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lbl-l">Impacto del CircuLab</span><span class="lbl-s">CircuLab</span></button>
     </nav>
     <div class="spacer"></div>
     <h6>Sistema</h6>
@@ -742,6 +785,37 @@
         </div>
       </section>
 
+      <section id="tab-miimpacto" class="hidden">
+        <div class="imp-hero">
+          <h2>Tu impacto 🌱</h2>
+          <p>Cada cosa que pides prestada o te llevas de la bolsa es una cosa que no has tenido que comprar. Mira cuánto CO2e has evitado y cuánto dinero te has ahorrado.</p>
+          <form class="imp-busca" id="impForm">
+            <input id="impContacto" type="text" required maxlength="80" placeholder="Tu email UAB o NIU" aria-label="Tu email UAB o NIU" autocomplete="email">
+            <button class="btn" type="submit">Ver mi impacto</button>
+          </form>
+          <div id="impRes"></div>
+        </div>
+        <div class="card hidden" id="impHistCard">
+          <h2>Lo que has salvado</h2>
+          <ul class="imp-lista" id="impHist"></ul>
+        </div>
+      </section>
+
+      <section id="tab-impacto" class="hidden">
+        <div class="imp-hero">
+          <h2>El impacto del CircuLab</h2>
+          <p>Todo lo que la comunidad UAB ha dejado de comprar gracias a la Biblioteca de las cosas y a la Bolsa de material.</p>
+          <div class="imp-num cinco" id="impGlobal"></div>
+          <p class="imp-nota">Estimaciones aproximadas: el CO2e de fabricar un producto nuevo y su precio de compra nuevo. Un préstamo no siempre evita una compra, así que es el máximo ahorro posible.</p>
+        </div>
+        <div class="imp-dos" id="impPartes" style="margin-bottom:18px"></div>
+        <div class="card">
+          <h2>Lo que más CO2e ha evitado</h2>
+          <p class="meta">Los objetos y materiales que más emisiones han ahorrado, sumando todas las veces que se han usado.</p>
+          <div class="imp-barras" id="impTop"></div>
+        </div>
+      </section>
+
       <section id="tab-datos" class="hidden">
         <div class="card">
           <h2>Informes y copia de seguridad</h2>
@@ -980,7 +1054,8 @@ const apiPost = (action, data) => llamar('apiPersonal', { action, data: data || 
 function aplicar(res){
   db = { items: res.items || [], prestamos: res.prestamos || [], reservas: res.reservas || [], usuarios: res.usuarios || [],
         material: res.material || [], solicitudes: res.solicitudes || [],
-        maquinas: res.maquinas || [], ocupacionTaller: res.ocupacionTaller || {}, citas: res.citas || [] };
+        maquinas: res.maquinas || [], ocupacionTaller: res.ocupacionTaller || {}, citas: res.citas || [],
+        impacto: res.impacto || {prestamos:[], reutilizado:[], personas:0} };
   if(res.reglas) reglas = res.reglas;
   document.querySelectorAll('.penalN').forEach(e=>e.textContent=penal());
   staff = !!res.staff;
@@ -1053,6 +1128,19 @@ const CO2_PRODUCTO = {
 // para objetos nuevos que añada el personal, una cifra orientativa por categoría
 const CO2_CATEGORIA = { 'Electrónica':80, 'Informática':150, 'Presentaciones':35, 'Seguridad (EPI)':2, 'Viaje':20,
   'Limpieza y plancha':45, 'Cocina':45, 'Costura':40, 'Deporte':20, 'Laboratorio':2, 'Fiestas y eventos':3, 'Mobiliario':40, 'Herramientas':25 };
+// precio aproximado de comprarlo nuevo (euros), para calcular el ahorro económico
+const PRECIO_PRODUCTO = {
+  'ELE-001':120, 'PRE-001':80, 'PRE-002':120, 'PRE-003':250, 'PRE-004':60, 'PRE-005':70,
+  'SEG-001':8, 'SEG-002':10, 'SEG-003':20, 'SEG-004':15, 'VIA-001':70, 'LIM-001':120, 'LIM-002':180,
+  'COC-001':80, 'COC-002':60, 'COC-003':110, 'COC-004':80, 'COS-001':150,
+  'DEP-001':90, 'DEP-002':250, 'DEP-003':450, 'DEP-004':120, 'LAB-001':15, 'FIE-001':20,
+  'B-0001':180, 'B-0002':120, 'B-0003':120, 'B-0004':500, 'B-0005':25, 'B-0006':8, 'B-0007':150,
+  'B-0008':50, 'B-0009':120, 'B-0010':60, 'B-0011':120, 'B-0012':35, 'B-0013':35
+};
+const PRECIO_CATEGORIA = { 'Electrónica':100, 'Informática':200, 'Presentaciones':80, 'Seguridad (EPI)':12, 'Viaje':60,
+  'Limpieza y plancha':120, 'Cocina':80, 'Costura':120, 'Deporte':100, 'Laboratorio':15, 'Fiestas y eventos':20, 'Mobiliario':90, 'Herramientas':50 };
+function precioDe(x){ const v = PRECIO_PRODUCTO[x.codigo] ?? PRECIO_CATEGORIA[x.categoria]; return v ? Number(v) : 0; }
+
 function co2De(x){ const v = CO2_PRODUCTO[x.codigo] ?? CO2_CATEGORIA[x.categoria]; return v ? Number(v) : 0; }
 function co2Chip(x, verbo){
   const v = co2De(x); if(!v) return '';
@@ -1084,14 +1172,69 @@ function tarjeta(i, n, animar){
 }
 
 /* ---------- render ---------- */
+/* ---------- impacto ---------- */
+const nf = (n, d=0) => Number(n).toLocaleString('es-ES', {maximumFractionDigits:d, minimumFractionDigits:d, useGrouping:true});
+const kgTxt = kg => kg >= 1000 ? nf(kg/1000, 1) + ' t' : nf(kg) + ' kg';
+function sumaImpacto(filas){ // filas: [{codigo, categoria, n}]
+  return filas.reduce((a,f)=>({ kg: a.kg + co2De(f)*f.n, eur: a.eur + precioDe(f)*f.n, n: a.n + f.n }), {kg:0, eur:0, n:0});
+}
+function tile(clase, ico, valor, texto){ return `<div class="imp-t ${clase}"><span class="ico">${ico}</span><b>${valor}</b><span>${texto}</span></div>`; }
+function renderImpacto(){
+  const im = db.impacto || {prestamos:[], reutilizado:[], personas:0};
+  const bib = sumaImpacto(im.prestamos), bol = sumaImpacto(im.reutilizado);
+  const tot = {kg: bib.kg + bol.kg, eur: bib.eur + bol.eur};
+  $('#impGlobal').innerHTML =
+    tile('verde','🌱', kgTxt(tot.kg), 'de CO2e evitados') +
+    tile('eur','💶', nf(tot.eur) + ' €', 'ahorrados entre todos') +
+    tile('obj','🔁', nf(bib.n), `préstamo${bib.n===1?'':'s'} de la biblioteca`) +
+    tile('azul','♻️', nf(bol.n), `unidad${bol.n===1?'':'es'} reutilizada${bol.n===1?'':'s'}`) +
+    tile('claro','🙋', nf(im.personas), `persona${im.personas===1?'':'s'} participando`);
+  const parte = (t, ico, x, unidad) => `<div class="imp-parte"><h3>${ico} ${t}</h3>
+      <div class="cifras"><div><b>${nf(x.n)}</b>${unidad}</div><div><b>${kgTxt(x.kg)}</b>CO2e evitado</div><div><b>${nf(x.eur)} €</b>ahorrados</div></div></div>`;
+  $('#impPartes').innerHTML = parte('Biblioteca de las cosas','📦', bib, 'préstamos') + parte('Bolsa de material','🪑', bol, 'unidades reutilizadas');
+  const top = [...im.prestamos, ...im.reutilizado].map(f => ({...f, kg: co2De(f)*f.n})).filter(f=>f.kg>0).sort((a,b)=>b.kg-a.kg).slice(0,6);
+  const max = top.length ? top[0].kg : 1;
+  $('#impTop').innerHTML = top.length ? top.map(f => { const w = Math.max(2, f.kg/max*78);
+      return `<div class="imp-barra"><span>${emoji(f.categoria+' '+f.nombre)} ${esc(f.nombre)} <span class="meta">× ${f.n}</span></span>
+        <div class="pista" style="--w:${w}%"><div class="relleno" style="width:${w}%"></div><span class="v">${kgTxt(f.kg)} CO2e</span></div></div>`; }).join('')
+    : '<div class="empty">Aún no se ha prestado ni recogido nada. En cuanto el CircuLab haga el primer préstamo, aquí verás qué cosas ahorran más.</div>';
+}
+function pintarMiImpacto(lista){
+  const filas = lista.map(x => ({...x, n: x.unidades || 1}));
+  const t = sumaImpacto(filas);
+  if(!lista.length){
+    $('#impRes').innerHTML = `<p class="imp-nota" style="font-size:.95rem;margin-top:18px">Aún no hay préstamos ni material recogido con este email o NIU. Cuando pidas algo al CircuLab, tu impacto aparecerá aquí.</p>`;
+    $('#impHistCard').classList.add('hidden'); return;
+  }
+  $('#impRes').innerHTML = `<div class="imp-num">${tile('verde','🌱', kgTxt(t.kg), 'de CO2e que has evitado')}${tile('eur','💶', nf(t.eur)+' €', 'que te has ahorrado')}${tile('obj','🔁', nf(t.n), t.n===1?'cosa que no has comprado':'cosas que no has comprado')}</div>
+    <p class="imp-nota">Estimación aproximada frente a comprarlo todo nuevo.</p>`;
+  $('#impHist').innerHTML = filas.map(x => `<li><span class="em">${emoji(x.categoria+' '+x.nombre)}</span>
+      <div><b>${esc(x.nombre)}</b>${x.n>1?` × ${x.n}`:''}<span class="tipo ${x.tipo}">${x.tipo==='prestamo'?'Préstamo':'Reutilizado'}</span><div class="meta">${x.fecha?fmt(x.fecha):''}</div></div>
+      <div class="val">🌱 ${kgTxt(co2De(x)*x.n)}<small>💶 ${nf(precioDe(x)*x.n)} €</small></div></li>`).join('');
+  $('#impHistCard').classList.remove('hidden');
+}
+$('#impForm').onsubmit = async e => {
+  e.preventDefault();
+  const contacto = $('#impContacto').value.trim();
+  if(!configurado()) return;
+  try{
+    const r = await llamar('apiMiImpacto', {contacto});
+    if(!r.ok){ toast('⚠️ ' + r.error); return; }
+    try{ localStorage.setItem('circulab-yo', contacto); }catch(_){}
+    pintarMiImpacto(r.lista);
+  }catch(err){ toast('No se ha podido consultar tu impacto'); }
+};
+try{ const yo = localStorage.getItem('circulab-yo'); if(yo) $('#impContacto').value = yo; }catch(_){}
+
 function render(){
+  renderImpacto();
   document.querySelectorAll('.staff').forEach(el=>el.classList.toggle('hidden', !staff));
   document.querySelectorAll('.staffOff').forEach(el=>el.classList.toggle('hidden', staff));
   $('#loginLbl').textContent = staff ? 'Salir del modo personal' : 'Acceso del personal';
   $('#mLogin').textContent = staff ? '🔓' : '🔑';
   if(!staff){
     const visible = document.querySelector('main > section:not(.hidden)');
-    if(visible && !['tab-resumen','tab-catalogo','tab-bolsa','tab-taller'].includes(visible.id)) irA('resumen');
+    if(visible && !['tab-resumen','tab-catalogo','tab-bolsa','tab-taller','tab-miimpacto','tab-impacto'].includes(visible.id)) irA('resumen');
   }
 
   const hoy = hoyLocal();
@@ -1229,7 +1372,7 @@ function contar(){
 }
 
 /* ---------- navegación y acceso ---------- */
-const TITULOS = {taller:'Pedir cita',bolsa:'Material no retornable',resumen:'Resumen',catalogo:'Objetos retornables',prestamos:'Préstamos',reservas:'Reservas',usuarios:'Usuarios',nuevo:'Añadir objeto',historial:'Historial',datos:'Informes'};
+const TITULOS = {miimpacto:'Mi impacto',impacto:'Impacto del CircuLab',taller:'Pedir cita',bolsa:'Material no retornable',resumen:'Resumen',catalogo:'Objetos retornables',prestamos:'Préstamos',reservas:'Reservas',usuarios:'Usuarios',nuevo:'Añadir objeto',historial:'Historial',datos:'Informes'};
 /* ---------- historial: la flecha «Volver» y el botón atrás del navegador se mueven dentro de la web ---------- */
 let tabActual = 'resumen', pasos = 0;
 const histGAS = () => (window.google && google.script && google.script.history) || null;
@@ -1258,7 +1401,7 @@ function irA(tab, modo){
   document.querySelectorAll('.nav[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+tab));
   $('#crumb').textContent = TITULOS[tab] || '';
-  $('#crumbSec').textContent = tab==='bolsa' ? 'Bolsa de material' : tab==='taller' ? 'Taller' : 'Biblioteca de las cosas';
+  $('#crumbSec').textContent = tab==='bolsa' ? 'Bolsa de material' : tab==='taller' ? 'Taller' : (tab==='miimpacto'||tab==='impacto') ? 'Impacto' : 'Biblioteca de las cosas';
   document.body.classList.toggle('zona-bolsa', tab==='bolsa');
   document.body.classList.toggle('zona-taller', tab==='taller');
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1836,6 +1979,7 @@ function aplicarPublico(res){
   if(res.material) db.material = res.material;
   if(res.maquinas) db.maquinas = res.maquinas;
   if(res.ocupacionTaller) db.ocupacionTaller = res.ocupacionTaller;
+  if(res.impacto) db.impacto = res.impacto;
   render();
 }
 
