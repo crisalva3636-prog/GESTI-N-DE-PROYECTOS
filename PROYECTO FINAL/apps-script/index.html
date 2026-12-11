@@ -171,7 +171,8 @@
   .imp-lista li:last-child{border-bottom:none}
   .imp-lista .em{font-size:1.5rem;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--soft)}
   .imp-lista .tipo{font-size:.8rem;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px}
-  .imp-lista .tipo.prestamo{background:var(--cobalt-soft,#E4E8FF);color:var(--cobalt)} .imp-lista .tipo.bolsa{background:var(--mint-soft);color:var(--mint-ink)}
+  .imp-lista .tipo.prestamo,.imp-lista .tipo.reserva{background:var(--cobalt-soft,#E4E8FF);color:var(--cobalt)} .imp-lista .tipo.bolsa,.imp-lista .tipo.solicitud{background:var(--mint-soft);color:var(--mint-ink)}
+  .imp-lista .tipo.reserva,.imp-lista .tipo.solicitud{background:#fff;box-shadow:inset 0 0 0 1.5px currentColor}
   .imp-lista .val{text-align:right;font-weight:700;font-size:.9rem;line-height:1.35;font-variant-numeric:tabular-nums}
   .imp-lista .val small{display:block;font-weight:600;color:var(--muted)}
   .imp-mini{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
@@ -839,7 +840,7 @@
           <h2>El impacto del CircuLab</h2>
           <p>Todo lo que la comunidad UAB ha dejado de comprar gracias a la Biblioteca de las cosas y a la Bolsa de material.</p>
           <div class="imp-num cinco" id="impGlobal"></div>
-          <p class="imp-nota">Estimaciones aproximadas: el CO2e de fabricar un producto nuevo y su precio de compra nuevo. Un préstamo no siempre evita una compra, así que es el máximo ahorro posible.</p>
+          <p class="imp-nota">Cuenta todo lo que se ha pedido, aunque todavía no se haya recogido. Son estimaciones aproximadas (el CO2e de fabricar un producto nuevo y su precio de compra nuevo) y el máximo ahorro posible.</p>
         </div>
         <div class="imp-dos" id="impPartes" style="margin-bottom:18px"></div>
         <div class="card">
@@ -1244,28 +1245,30 @@ function renderImpacto(){
   $('#impGlobal').innerHTML =
     tile('verde','🌱', kgTxt(tot.kg), 'de CO2e evitados', tot.kg, 'kg') +
     tile('eur','💶', nf(tot.eur) + ' €', 'ahorrados entre todos', tot.eur, 'eur') +
-    tile('obj','🔁', nf(bib.n), `préstamo${bib.n===1?'':'s'} de la biblioteca`, bib.n, 'n') +
-    tile('azul','♻️', nf(bol.n), `unidad${bol.n===1?'':'es'} reutilizada${bol.n===1?'':'s'}`, bol.n, 'n') +
+    tile('obj','🔁', nf(bib.n), `préstamo${bib.n===1?'':'s'} y reserva${bib.n===1?'':'s'}`, bib.n, 'n') +
+    tile('azul','♻️', nf(bol.n), `unidad${bol.n===1?'':'es'} de la bolsa`, bol.n, 'n') +
     tile('claro','🙋', nf(im.personas), `persona${im.personas===1?'':'s'} participando`, im.personas, 'n');
   const firma = [tot.kg, tot.eur, bib.n, bol.n, im.personas].join('|'), antes = $('#impGlobal').dataset.firma;
   $('#impGlobal').dataset.firma = firma;
   if(tabActual === 'impacto' && antes !== undefined && antes !== firma) animarImpacto($('#tab-impacto')); // las cifras han cambiado
   const parte = (t, ico, x, unidad) => `<div class="imp-parte"><h3>${ico} ${t}</h3>
       <div class="cifras"><div><b>${nf(x.n)}</b>${unidad}</div><div><b>${kgTxt(x.kg)}</b>CO2e evitado</div><div><b>${nf(x.eur)} €</b>ahorrados</div></div></div>`;
-  $('#impPartes').innerHTML = parte('Biblioteca de las cosas','📦', bib, 'préstamos') + parte('Bolsa de material','🪑', bol, 'unidades reutilizadas');
+  $('#impPartes').innerHTML = parte('Biblioteca de las cosas','📦', bib, 'préstamos y reservas') + parte('Bolsa de material','🪑', bol, 'unidades pedidas');
   const top = [...im.prestamos, ...im.reutilizado].map(f => ({...f, kg: co2De(f)*f.n})).filter(f=>f.kg>0).sort((a,b)=>b.kg-a.kg).slice(0,6);
   const max = top.length ? top[0].kg : 1;
   $('#impTop').innerHTML = top.length ? top.map((f, i) => { const w = Math.max(2, f.kg/max*78);
       return `<div class="imp-barra" style="--i:${i}"><span>${emoji(f.categoria+' '+f.nombre)} ${esc(f.nombre)} <span class="meta">× ${f.n}</span></span>
         <div class="pista" style="--w:${w}%"><div class="relleno" style="width:${w}%"></div><span class="v">${kgTxt(f.kg)} CO2e</span></div></div>`; }).join('')
-    : '<div class="empty">Aún no se ha prestado ni recogido nada. En cuanto el CircuLab haga el primer préstamo, aquí verás qué cosas ahorran más.</div>';
+    : '<div class="empty">Aún no se ha pedido nada. En cuanto alguien reserve un objeto o pida material, aquí verás qué cosas ahorran más.</div>';
 }
 // impacto de una persona a partir de los datos del personal (préstamos y material recogido)
 function impactoDe(contacto){
   const c = norm(contacto);
-  const filas = db.prestamos.filter(p=>norm(p.contacto)===c).map(p=>{ const o = db.items.find(i=>i.id===p.itemId) || {}; return {codigo:o.codigo, categoria:o.categoria, n:1}; });
+  const obj = id => db.items.find(i=>i.id===id) || {};
+  const filas = db.prestamos.filter(p=>norm(p.contacto)===c).map(p=>{ const o = obj(p.itemId); return {codigo:o.codigo, categoria:o.categoria, n:1}; });
+  db.reservas.filter(r=>r.estado!=='cancelada' && r.estado!=='recogida' && norm(r.contacto)===c).forEach(r=>{ const o = obj(r.itemId); filas.push({codigo:o.codigo, categoria:o.categoria, n:1}); });
   let bolsa = 0;
-  (db.solicitudes||[]).filter(x=>x.estado==='recogida' && norm(x.contacto)===c).forEach(x=>{
+  (db.solicitudes||[]).filter(x=>x.estado!=='cancelada' && norm(x.contacto)===c).forEach(x=>{
     const m = db.material.find(y=>y.id===x.materialId) || {}; const n = Number(x.unidades)||1; bolsa += n;
     filas.push({codigo:m.codigo, categoria:m.categoria, n});
   });
@@ -1292,14 +1295,14 @@ function pintarMiImpacto(lista){
   const filas = lista.map(x => ({...x, n: x.unidades || 1}));
   const t = sumaImpacto(filas);
   if(!lista.length){
-    $('#impRes').innerHTML = `<p class="imp-nota" style="font-size:.95rem;margin-top:18px">Aún no hay préstamos ni material recogido con este email o NIU. Cuando pidas algo al CircuLab, tu impacto aparecerá aquí.</p>`;
+    $('#impRes').innerHTML = `<p class="imp-nota" style="font-size:.95rem;margin-top:18px">Aún no hay reservas, préstamos ni solicitudes con este email o NIU. Cuando pidas algo al CircuLab, tu impacto aparecerá aquí.</p>`;
     $('#impHistCard').classList.add('hidden'); return;
   }
   const antes = $('#impRes').dataset.firma, firma = [t.kg, t.eur, t.n].join('|');
   $('#impRes').innerHTML = `<div class="imp-num">${tile('verde','🌱', kgTxt(t.kg), 'de CO2e que has evitado', t.kg, 'kg')}${tile('eur','💶', nf(t.eur)+' €', 'que te has ahorrado', t.eur, 'eur')}${tile('obj','🔁', nf(t.n), t.n===1?'cosa que no has comprado':'cosas que no has comprado', t.n, 'n')}</div>
-    <p class="imp-nota">Estimación aproximada frente a comprarlo todo nuevo.</p>`;
+    <p class="imp-nota">Estimación aproximada frente a comprarlo todo nuevo. Cuenta también lo que has reservado o solicitado y aún no has recogido.</p>`;
   $('#impHist').innerHTML = filas.map(x => `<li><span class="em">${emoji(x.categoria+' '+x.nombre)}</span>
-      <div><b>${esc(x.nombre)}</b>${x.n>1?` × ${x.n}`:''}<span class="tipo ${x.tipo}">${x.tipo==='prestamo'?'Préstamo':'Reutilizado'}</span><div class="meta">${x.fecha?fmt(x.fecha):''}</div></div>
+      <div><b>${esc(x.nombre)}</b>${x.n>1?` × ${x.n}`:''}<span class="tipo ${x.tipo}">${({prestamo:'Préstamo', reserva:'Reservado', bolsa:'Reutilizado', solicitud:'Solicitado'})[x.tipo] || ''}</span><div class="meta">${x.fecha?fmt(String(x.fecha).slice(0,10)):''}</div></div>
       <div class="val">🌱 ${kgTxt(co2De(x)*x.n)}<small>💶 ${nf(precioDe(x)*x.n)} €</small></div></li>`).join('');
   $('#impHistCard').classList.remove('hidden');
   $('#impRes').dataset.firma = firma;
@@ -1512,6 +1515,8 @@ async function acceso(){
   }catch(e){ setClave(null); toast('No se pudo conectar'); }
 }
 $('#loginBtn').onclick = acceso;
+// enlace directo al acceso del personal: …/index.html#personal (pide la clave cuando la web ya ha cargado)
+const abrirPersonal = location.hash === '#personal';
 $('#mLogin').onclick = acceso;
 if(matchMedia('(max-width: 900px)').matches) $('#mLogin').style.display='';
 
@@ -1685,6 +1690,7 @@ $('#resDlg').addEventListener('close', async ()=>{
   try{
     const res = await llamar('apiReservar', data);
     if(!res.ok){ toast('⚠️ ' + res.error); return; }
+    if(res.impacto) db.impacto = res.impacto;
     if(res.items){ db.items = res.items; render(); }
     $('#infoTitle').textContent = '¡Reservado! 🙌';
     $('#infoBody').innerHTML = `<p>Te esperamos el <b>${fmt(res.recogida)}</b> en el CircuLab.</p>
@@ -1922,6 +1928,7 @@ $('#solDlg').addEventListener('close', async ()=>{
   try{
     const res = await llamar('apiSolicitarMaterial', data);
     if(!res.ok){ toast('⚠️ ' + res.error); return; }
+    if(res.impacto) db.impacto = res.impacto;
     if(res.material){ db.material = res.material; render(); }
     $('#infoTitle').textContent = '¡Solicitud enviada! 🙌';
     $('#infoBody').innerHTML = `<p>Tu número es <b style="font-size:1.3rem">${esc(res.codigo||'')}</b>. Guárdalo: lo necesitarás para recoger el material.</p>
@@ -2169,7 +2176,7 @@ document.querySelectorAll('svg.tz').forEach(s => terrazzo(s, Number(s.dataset.n)
 /* ---------- arranque y refresco automático ---------- */
 // abrir directamente la sección del enlace (por ejemplo …/index.html#bolsa)
 (function(){ const t = (location.hash || '').replace('#',''); if(t && $('#tab-' + t)) irA(t, 'replace'); else guardarPaso('resumen', 'replace'); })();
-cargar();
+cargar().then(()=>{ if(abrirPersonal && !staff) acceso(); });
 setInterval(()=>{ if(!document.hidden && !ocupado && !document.querySelector('dialog[open]')) cargar(true); }, 60000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) cargar(true); });
 </script>

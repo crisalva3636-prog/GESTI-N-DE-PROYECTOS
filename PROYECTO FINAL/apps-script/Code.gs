@@ -842,13 +842,16 @@ function apiCancelarCita(d) {
 }
 
 /* ---------- impacto: lo que se ha dejado de comprar gracias al CircuLab ----------
-   Cuenta los préstamos registrados y el material de la bolsa que se ha recogido.
+   Cuenta todo lo que se ha pedido, aunque todavía no se haya recogido:
+   préstamos, reservas (menos las canceladas; las recogidas ya son préstamos)
+   y solicitudes de la bolsa (menos las canceladas).
    La web calcula el CO2e y el dinero con las cifras aproximadas de cada producto. */
 function impactoGlobal(items, prestamos) {
   items = items || leer('Objetos'); prestamos = prestamos || leer('Prestamos');
   const porObjeto = {}, porMaterial = {}, personas = {};
   prestamos.forEach(p => { porObjeto[p.itemId] = (porObjeto[p.itemId] || 0) + 1; personas[norm(p.contacto)] = 1; });
-  leer('Solicitudes').filter(x => x.estado === 'recogida').forEach(x => {
+  leer('Reservas').filter(cuentaReserva).forEach(r => { porObjeto[r.itemId] = (porObjeto[r.itemId] || 0) + 1; personas[norm(r.contacto)] = 1; });
+  leer('Solicitudes').filter(cuentaSolicitud).forEach(x => {
     porMaterial[x.materialId] = (porMaterial[x.materialId] || 0) + (Number(x.unidades) || 1); personas[norm(x.contacto)] = 1;
   });
   const objetos = {}; items.forEach(i => objetos[i.id] = i);
@@ -860,6 +863,10 @@ function impactoGlobal(items, prestamos) {
     personas: Object.keys(personas).filter(Boolean).length   // solo el número, nunca quién
   };
 }
+
+// qué peticiones cuentan para el impacto aunque no se hayan recogido
+function cuentaReserva(r) { return r.estado !== 'cancelada' && r.estado !== 'recogida'; }   // las recogidas ya cuentan como préstamo
+function cuentaSolicitud(x) { return x.estado !== 'cancelada'; }
 
 // «Mi impacto»: lo que ha ahorrado una persona, buscando por su email o NIU
 function apiMiImpacto(d) {
@@ -875,9 +882,14 @@ function apiMiImpacto(d) {
       lista.push({ tipo: 'prestamo', codigo: o.codigo || '', nombre: o.nombre || 'Objeto dado de baja', categoria: o.categoria || '',
                    fecha: p.salida, unidades: 1, devuelto: !!p.devuelto });
     });
-    leer('Solicitudes').filter(x => x.estado === 'recogida' && norm(x.contacto) === c).forEach(x => {
+    leer('Reservas').filter(r => cuentaReserva(r) && norm(r.contacto) === c).forEach(r => {
+      const o = objetos[r.itemId] || {};
+      lista.push({ tipo: 'reserva', codigo: o.codigo || '', nombre: o.nombre || 'Objeto dado de baja', categoria: o.categoria || '',
+                   fecha: r.recogida || r.creada, unidades: 1 });
+    });
+    leer('Solicitudes').filter(x => cuentaSolicitud(x) && norm(x.contacto) === c).forEach(x => {
       const m = material[x.materialId] || {};
-      lista.push({ tipo: 'bolsa', codigo: m.codigo || '', nombre: m.nombre || 'Material', categoria: m.categoria || '',
+      lista.push({ tipo: x.estado === 'recogida' ? 'bolsa' : 'solicitud', codigo: m.codigo || '', nombre: m.nombre || 'Material', categoria: m.categoria || '',
                    fecha: x.adjudicada || x.creada, unidades: Number(x.unidades) || 1 });
     });
     lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));

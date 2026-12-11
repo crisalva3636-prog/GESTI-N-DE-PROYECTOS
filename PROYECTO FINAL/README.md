@@ -23,12 +23,13 @@ Doble clic en `CircuLab.code-workspace` (o *Archivo → Abrir carpeta…* y eleg
 
 Se abren con doble clic o desde GitHub Pages. La web funciona completa: buscar y reservar objetos, prestar y devolver, solicitar material de la bolsa y pedir cita en el taller.
 
-- **Acceso del personal:** botón *Acceso del personal*, clave **`circulab`**.
+- **Acceso del personal:** botón *Acceso del personal*, o el enlace directo `…/5_prototipo/webapp/index.html#personal`. Clave **`circulab`**.
 - El inventario de la Biblioteca (24 objetos, 84 unidades) y de la Bolsa (13 materiales, 72 unidades) se carga la primera vez.
 - Cada objeto y cada material muestra el **CO2e que se evita** al pedirlo prestado o reutilizarlo en lugar de comprarlo nuevo. Son estimaciones aproximadas de las emisiones de fabricar el producto; las cifras están en `CO2_PRODUCTO`, en `apps-script/index.html`, y se pueden cambiar.
 - **Impacto**, inspirado en el apartado «tu impacto» de Too Good To Go:
   - *Mi impacto*: cada persona escribe su email o NIU y ve el CO2e evitado, el dinero ahorrado y la lista de lo que ha pedido prestado o se ha llevado de la bolsa.
   - *Impacto del CircuLab*: totales de toda la comunidad (CO2e, euros, préstamos, unidades reutilizadas y personas), separados por Biblioteca y Bolsa, y los objetos que más ahorran.
+  - Cuenta todo lo que se ha pedido aunque no se haya recogido: préstamos, reservas y solicitudes de la bolsa (menos las canceladas). Una reserva que se convierte en préstamo cuenta una sola vez.
   - El ahorro económico usa el precio aproximado de comprar cada producto nuevo (`PRECIO_PRODUCTO` en `apps-script/index.html`). Igual que el CO2e, son estimaciones y el máximo ahorro posible.
 - Los datos se guardan en el navegador de quien la usa. Para que todo el mundo comparta los mismos datos, se publica con Google Sheets (apartado siguiente).
 
