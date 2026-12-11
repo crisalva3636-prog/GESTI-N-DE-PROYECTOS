@@ -130,6 +130,18 @@
   .imp-num.cinco{grid-template-columns:repeat(5,1fr)}
   .imp-t{border-radius:22px;padding:18px;color:var(--ink);transform:rotate(var(--rot,0deg));transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
   .imp-t:hover{transform:rotate(0) translateY(-3px)}
+  .imp-t.entra{animation:impEntra .7s cubic-bezier(.2,1.5,.4,1) both, impFlota 5s ease-in-out .9s infinite alternate;animation-delay:var(--d,0s), calc(var(--d,0s) + .9s)}
+  .imp-t.entra:hover{animation-play-state:paused}
+  @keyframes impEntra{from{opacity:0;transform:translateY(26px) rotate(calc(var(--rot,0deg) * -4)) scale(.85)}to{opacity:1;transform:rotate(var(--rot,0deg))}}
+  @keyframes impFlota{from{transform:rotate(var(--rot,0deg)) translateY(0)}to{transform:rotate(calc(var(--rot,0deg) * -1)) translateY(-6px)}}
+  .imp-t .ico{display:inline-block}
+  .imp-t.entra .ico{animation:impIco 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+  @keyframes impIco{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(-12deg) scale(1.18)}}
+  .imp-barra .relleno{transition:width 1.1s cubic-bezier(.2,1,.3,1)}
+  .imp-barra .v{transition:left 1.1s cubic-bezier(.2,1,.3,1),opacity .4s .6s}
+  .imp-barras.cero .relleno{width:0 !important} .imp-barras.cero .v{left:8px !important;opacity:0}
+  .imp-parte{transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .5s}
+  .imp-dos.cero .imp-parte{opacity:0;transform:translateY(18px)}
   .imp-t .ico{font-size:1.4rem}
   .imp-t b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,3.4vw,2.6rem);line-height:1.05;letter-spacing:-.03em;margin:6px 0 4px}
   .imp-t span{font-size:.9rem;font-weight:600}
@@ -2295,17 +2307,40 @@ const kgTxt = kg => kg >= 1000 ? nf(kg/1000, 1) + ' t' : nf(kg) + ' kg';
 function sumaImpacto(filas){ // filas: [{codigo, categoria, n}]
   return filas.reduce((a,f)=>({ kg: a.kg + co2De(f)*f.n, eur: a.eur + precioDe(f)*f.n, n: a.n + f.n }), {kg:0, eur:0, n:0});
 }
-function tile(clase, ico, valor, texto){ return `<div class="imp-t ${clase}"><span class="ico">${ico}</span><b>${valor}</b><span>${texto}</span></div>`; }
+// num y tipo permiten animar la cifra contando desde 0 ('kg', 'eur' o 'n')
+function tile(clase, ico, valor, texto, num, tipo){
+  const data = num !== undefined ? ` data-n="${num}" data-t="${tipo}"` : '';
+  return `<div class="imp-t ${clase}"><span class="ico">${ico}</span><b${data}>${valor}</b><span>${texto}</span></div>`;
+}
+const fmtTipo = (v, t) => t === 'kg' ? kgTxt(v) : t === 'eur' ? nf(v) + ' €' : nf(v);
+// pone en movimiento las cifras de un bloque: entran una a una, cuentan desde 0 y las barras crecen
+function animarImpacto(cont){
+  if(!cont) return;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cont.querySelectorAll('.imp-t').forEach((t, k) => { t.classList.remove('entra'); void t.offsetWidth; if(!quieto){ t.style.setProperty('--d', (k*0.09)+'s'); t.classList.add('entra'); } });
+  if(quieto) return;
+  cont.querySelectorAll('b[data-n]').forEach((el, k) => {
+    const fin = Number(el.dataset.n), t = el.dataset.t; if(!fin) return;
+    const t0 = performance.now() + k*90, dur = 1300;
+    const paso = ahora => { const x = Math.max(0, Math.min(1, (ahora - t0)/dur)), v = fin*(1 - Math.pow(1-x, 3));
+      el.textContent = fmtTipo(t === 'kg' && fin >= 1000 ? v : Math.round(v), t); if(x < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  });
+  cont.querySelectorAll('.imp-barras, .imp-dos').forEach(c => { c.classList.add('cero'); void c.offsetWidth; requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.remove('cero'))); });
+}
 function renderImpacto(){
   const im = db.impacto || {prestamos:[], reutilizado:[], personas:0};
   const bib = sumaImpacto(im.prestamos), bol = sumaImpacto(im.reutilizado);
   const tot = {kg: bib.kg + bol.kg, eur: bib.eur + bol.eur};
   $('#impGlobal').innerHTML =
-    tile('verde','🌱', kgTxt(tot.kg), 'de CO2e evitados') +
-    tile('eur','💶', nf(tot.eur) + ' €', 'ahorrados entre todos') +
-    tile('obj','🔁', nf(bib.n), `préstamo${bib.n===1?'':'s'} de la biblioteca`) +
-    tile('azul','♻️', nf(bol.n), `unidad${bol.n===1?'':'es'} reutilizada${bol.n===1?'':'s'}`) +
-    tile('claro','🙋', nf(im.personas), `persona${im.personas===1?'':'s'} participando`);
+    tile('verde','🌱', kgTxt(tot.kg), 'de CO2e evitados', tot.kg, 'kg') +
+    tile('eur','💶', nf(tot.eur) + ' €', 'ahorrados entre todos', tot.eur, 'eur') +
+    tile('obj','🔁', nf(bib.n), `préstamo${bib.n===1?'':'s'} de la biblioteca`, bib.n, 'n') +
+    tile('azul','♻️', nf(bol.n), `unidad${bol.n===1?'':'es'} reutilizada${bol.n===1?'':'s'}`, bol.n, 'n') +
+    tile('claro','🙋', nf(im.personas), `persona${im.personas===1?'':'s'} participando`, im.personas, 'n');
+  const firma = [tot.kg, tot.eur, bib.n, bol.n, im.personas].join('|'), antes = $('#impGlobal').dataset.firma;
+  $('#impGlobal').dataset.firma = firma;
+  if(tabActual === 'impacto' && antes !== undefined && antes !== firma) animarImpacto($('#tab-impacto')); // las cifras han cambiado
   const parte = (t, ico, x, unidad) => `<div class="imp-parte"><h3>${ico} ${t}</h3>
       <div class="cifras"><div><b>${nf(x.n)}</b>${unidad}</div><div><b>${kgTxt(x.kg)}</b>CO2e evitado</div><div><b>${nf(x.eur)} €</b>ahorrados</div></div></div>`;
   $('#impPartes').innerHTML = parte('Biblioteca de las cosas','📦', bib, 'préstamos') + parte('Bolsa de material','🪑', bol, 'unidades reutilizadas');
@@ -2351,12 +2386,15 @@ function pintarMiImpacto(lista){
     $('#impRes').innerHTML = `<p class="imp-nota" style="font-size:.95rem;margin-top:18px">Aún no hay préstamos ni material recogido con este email o NIU. Cuando pidas algo al CircuLab, tu impacto aparecerá aquí.</p>`;
     $('#impHistCard').classList.add('hidden'); return;
   }
-  $('#impRes').innerHTML = `<div class="imp-num">${tile('verde','🌱', kgTxt(t.kg), 'de CO2e que has evitado')}${tile('eur','💶', nf(t.eur)+' €', 'que te has ahorrado')}${tile('obj','🔁', nf(t.n), t.n===1?'cosa que no has comprado':'cosas que no has comprado')}</div>
+  const antes = $('#impRes').dataset.firma, firma = [t.kg, t.eur, t.n].join('|');
+  $('#impRes').innerHTML = `<div class="imp-num">${tile('verde','🌱', kgTxt(t.kg), 'de CO2e que has evitado', t.kg, 'kg')}${tile('eur','💶', nf(t.eur)+' €', 'que te has ahorrado', t.eur, 'eur')}${tile('obj','🔁', nf(t.n), t.n===1?'cosa que no has comprado':'cosas que no has comprado', t.n, 'n')}</div>
     <p class="imp-nota">Estimación aproximada frente a comprarlo todo nuevo.</p>`;
   $('#impHist').innerHTML = filas.map(x => `<li><span class="em">${emoji(x.categoria+' '+x.nombre)}</span>
       <div><b>${esc(x.nombre)}</b>${x.n>1?` × ${x.n}`:''}<span class="tipo ${x.tipo}">${x.tipo==='prestamo'?'Préstamo':'Reutilizado'}</span><div class="meta">${x.fecha?fmt(x.fecha):''}</div></div>
       <div class="val">🌱 ${kgTxt(co2De(x)*x.n)}<small>💶 ${nf(precioDe(x)*x.n)} €</small></div></li>`).join('');
   $('#impHistCard').classList.remove('hidden');
+  $('#impRes').dataset.firma = firma;
+  if(antes !== firma) animarImpacto($('#impRes'));   // solo se mueve cuando la cifra es nueva
 }
 $('#impForm').onsubmit = e => { e.preventDefault(); consultarMiImpacto($('#impContacto').value.trim(), true); };
 try{ const yo = localStorage.getItem('circulab-yo'); if(yo){ $('#impContacto').value = yo; miImpactoDe = yo; } }catch(_){}
@@ -2535,6 +2573,7 @@ function irA(tab, modo){
   tabActual = tab;
   $('#volver').hidden = tab === 'resumen';
   if(tab === 'miimpacto') refrescarMiImpacto();
+  if(tab === 'impacto') requestAnimationFrame(()=>animarImpacto($('#tab-impacto')));
   document.querySelectorAll('.nav[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
   document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('hidden', s.id!=='tab-'+tab));
   $('#crumb').textContent = TITULOS[tab] || '';
